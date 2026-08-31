@@ -220,8 +220,6 @@ export async function runSmoke(args = [], env = process.env) {
   await runSmokeCheck(context, "machine_discovery", async () => {
     const sitemap = await getText(context, "/sitemap.xml");
     assert.equal(sitemap.status, 200);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/llms\.txt<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/llms-full\.txt<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/quickstart<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/connect<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/privacy<\/loc>/);
@@ -240,13 +238,10 @@ export async function runSmoke(args = [], env = process.env) {
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/quality\/review<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/trends<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/recommend<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/compare\/claude-code\.\.\.opencode<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/compare\/dify\.\.\.langflow<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/alternatives\/claude-code<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/alternatives\/cursor<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/alternatives\/openai<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/graph\/claude-code<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/score\/cursor<\/loc>/);
+    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/compare\/cloudflare-agents\.\.\.langchain-ai-langchain<\/loc>/);
+    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/alternatives\/cloudflare\/agents<\/loc>/);
+    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/graph\/cloudflare\/agents<\/loc>/);
+    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/score\/cloudflare\/agents<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/topics\/browser-ai-automation<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/topics\/ai-ide-coding-agents<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/topics\/open-source-llm-gateways<\/loc>/);
@@ -259,20 +254,9 @@ export async function runSmoke(args = [], env = process.env) {
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/topics\/atlas-journey-guide<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/topics\/open-source-knowledge-graph-api<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/topics\/mcp-integration-guide<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/api\/quickstart<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/api\/recipes<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/api\/examples<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/api\/journeys<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/api\/trust<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/api\/roadmap<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/auth\.md<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\/agents\.json<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\/agent-card\.json<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\/api-catalog\.json<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\/mcp\.json<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\/skills\.json<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\/agent-skills\/index\.json<\/loc>/);
-    assert.match(sitemap.text, /<loc>https:\/\/git\.top\/distribution\.json<\/loc>/);
+    assert.doesNotMatch(sitemap.text, /<loc>https:\/\/git\.top\/api\//);
+    assert.doesNotMatch(sitemap.text, /<loc>https:\/\/git\.top\/\.well-known\//);
+    assert.doesNotMatch(sitemap.text, /<loc>https:\/\/git\.top\/[^<]+\.(?:json|md|txt|svg)<\/loc>/);
     assert.match(sitemap.text, /<loc>https:\/\/git\.top\/projects\/cloudflare\/agents<\/loc>/);
 
     const root = await getText(context, "/", { headers: { accept: "text/markdown" } });
@@ -287,6 +271,9 @@ export async function runSmoke(args = [], env = process.env) {
     const robots = await getText(context, "/robots.txt");
     assert.equal(robots.status, 200);
     assert.match(robots.text, /Content-Signal: ai-train=yes, search=yes, ai-input=yes/);
+
+    const health = await getText(context, "/api/health");
+    assert.match(health.headers.get("x-robots-tag") ?? "", /noindex, follow/);
 
     const auth = await getText(context, "/auth.md");
     assert.equal(auth.status, 200);
@@ -770,6 +757,12 @@ export async function runSmoke(args = [], env = process.env) {
     assert.equal(graph.status, 200);
     assert.match(graph.text, /<link rel="canonical" href="https:\/\/git\.top\/graph"/);
     assert.match(graph.text, /Project%20relationships%20for%20AI%20agents/);
+
+    const projectGraph = await getText(context, "/graph/cloudflare/agents");
+    assert.match(projectGraph.text, /<link rel="canonical" href="https:\/\/git\.top\/graph\/cloudflare\/agents"/);
+
+    const privacy = await getText(context, "/privacy");
+    assert.match(privacy.text, /<link rel="canonical" href="https:\/\/git\.top\/privacy"/);
 
     const workflow = await getText(context, "/workflow");
     assert.equal(workflow.status, 200);

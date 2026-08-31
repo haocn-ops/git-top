@@ -1,5 +1,8 @@
-export function renderExplorer(options: { page?: "home" | "projects" } = {}): Response {
-  return new Response(options.page === "projects" ? projectsHtml() : html, {
+import { toProjectKnowledgeView } from "./project-view";
+import type { ProjectKnowledge } from "./types";
+
+export function renderExplorer(options: { page?: "home" | "projects"; projects?: ProjectKnowledge[] } = {}): Response {
+  return new Response(options.page === "projects" ? projectsHtml(options.projects ?? []) : html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "public, max-age=120"
@@ -31,6 +34,7 @@ const html = String.raw`<!doctype html>
     <meta property="og:image" content="https://git.top/og.svg" />
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:image" content="https://git.top/og.svg" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Git.Top","url":"https://git.top/","description":"The Knowledge Graph of Open Source for project discovery, comparisons, alternatives, scores, and agent-readable recommendations."},{"@type":"Organization","name":"Git.Top","url":"https://git.top/","logo":"https://git.top/og.svg"}]}</script>
     <style>
       :root {
         color-scheme: light;
@@ -1272,12 +1276,29 @@ const html = String.raw`<!doctype html>
   </body>
 </html>`;
 
-function projectsHtml(): string {
+function projectsHtml(projects: ProjectKnowledge[]): string {
   const title = "Git.Top Projects | Agent-Native GitHub Project Index";
   const description =
     "Browse Git.Top indexed GitHub projects with agent scores, quality signals, deployment fit, alternatives, and structured project knowledge.";
   const ogImage =
     "https://git.top/og.svg?title=Git.Top%20Projects&subtitle=Agent-native%20GitHub%20project%20index";
+  const initialProjects = projects
+    .map(toProjectKnowledgeView)
+    .sort((left, right) => right.gitTopScore - left.gitTopScore || right.agentScore - left.agentScore || left.repo.localeCompare(right.repo))
+    .slice(0, 24);
+  const initialCards = initialProjects.map(serverProjectCard).join("");
+  const itemListJson = JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Git.Top Projects",
+    numberOfItems: initialProjects.length,
+    itemListElement: initialProjects.map((project, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: project.repo,
+      url: `https://git.top/projects/${project.repo}`
+    }))
+  }).replaceAll("<", "\\u003c");
 
   return html
     .replace("<title>Git.Top | The Knowledge Graph of Open Source</title>", `<title>${title}</title>`)
@@ -1296,7 +1317,30 @@ function projectsHtml(): string {
     )
     .replace('<meta property="og:url" content="https://git.top/" />', '<meta property="og:url" content="https://git.top/projects" />')
     .replace('<meta property="og:image" content="https://git.top/og.svg" />', `<meta property="og:image" content="${ogImage}" />`)
-    .replace('<meta name="twitter:image" content="https://git.top/og.svg" />', `<meta name="twitter:image" content="${ogImage}" />`);
+    .replace('<meta name="twitter:image" content="https://git.top/og.svg" />', `<meta name="twitter:image" content="${ogImage}" />`)
+    .replace(/<script type="application\/ld\+json">.*?<\/script>/, `<script type="application/ld+json">${itemListJson}</script>`)
+    .replace("Loading default results for cloudflare agent framework...", `Showing ${initialProjects.length} server-rendered projects. Search and filters will refresh this list.`)
+    .replace('<div class="empty">Loading projects...</div>', initialCards || '<div class="empty">No projects are available yet.</div>');
+}
+
+function serverProjectCard(view: ReturnType<typeof toProjectKnowledgeView>): string {
+  const tags = [view.category[0], ...view.deployments.slice(0, 2)].filter(Boolean);
+  return `<article class="project-card">
+    <div class="project-card-top"><div><p class="eyebrow">${escapeServerHtml(view.category[0] ?? view.projectKind)}</p><h3><a href="/projects/${escapeServerHtml(view.repo)}">${escapeServerHtml(view.repo)}</a></h3></div><span class="status-pill">${view.agentScore}</span></div>
+    <div class="project-summary"><h4>${escapeServerHtml(view.summary.tl_dr)}</h4><div class="summary-meta"><span class="summary-pill good">SERVER RENDERED</span><span class="summary-pill">${escapeServerHtml(view.language ?? "Unknown language")}</span></div></div>
+    <div class="match-reasons">${tags.map((tag) => `<span>${escapeServerHtml(tag)}</span>`).join("")}</div>
+    <div class="signal-row"><span>Deploy</span><strong>${escapeServerHtml(view.deployments.slice(0, 2).join(", ") || "Unknown")}</strong></div>
+    <div class="score-pair"><div><span>Quality</span><strong>${view.qualityScore}</strong></div><div><span>Agent</span><strong>${view.agentScore}</strong></div></div>
+  </article>`;
+}
+
+function escapeServerHtml(value: string): string {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
 }
 
 const graphHtml = String.raw`<!doctype html>

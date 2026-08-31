@@ -42,14 +42,24 @@ function renderGraphHtml({
   const nodes = graph.nodes.slice(0, 22);
   const focusNode = nodes.find((node) => node.id === view.repo) ?? nodes[0];
   const ringNodes = nodes.filter((node) => node.id !== focusNode?.id).slice(0, 14);
+  const canonical = `https://git.top/graph/${projectIdPath(view.repo)}`;
+  const description = `Knowledge graph for ${view.repo}: alternatives, deployments, dependencies, compatible protocols, and use cases.`;
 
   return String.raw`<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(view.name)} Graph | Git.Top</title>
-    <meta name="description" content="Knowledge graph for ${escapeAttr(view.repo)}: alternatives, deployments, dependencies, compatible protocols, and use cases." />
+    <title>${escapeHtml(view.repo)} Graph | Git.Top</title>
+    <meta name="description" content="${escapeAttr(description)}" />
+    <link rel="canonical" href="${escapeAttr(canonical)}" />
+    <meta property="og:title" content="${escapeAttr(`${view.repo} Graph | Git.Top`)}" />
+    <meta property="og:description" content="${escapeAttr(description)}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="${escapeAttr(canonical)}" />
+    <meta property="og:image" content="https://git.top/og.svg?title=${escapeAttr(encodeURIComponent(`${view.repo} Graph`))}&amp;subtitle=${escapeAttr(encodeURIComponent(description))}" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:image" content="https://git.top/og.svg?title=${escapeAttr(encodeURIComponent(`${view.repo} Graph`))}&amp;subtitle=${escapeAttr(encodeURIComponent(description))}" />
     <style>
       :root { color-scheme: light; --bg:#f6f8fb; --surface:#fff; --ink:#182026; --muted:#66737c; --line:#dce3e8; --teal:#0f766e; --green:#147d4f; --amber:#a15c07; --blue:#355c9f; --shadow:0 16px 40px rgba(17,24,39,.08); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
       * { box-sizing: border-box; }
@@ -375,6 +385,10 @@ function recentActivityLabel(days: number | null): string {
 
 function shortLabel(value: string, max: number): string {
   return value.length > max ? `${value.slice(0, max - 1)}…` : value;
+}
+
+function projectIdPath(id: string): string {
+  return id.split("/").map(encodeURIComponent).join("/");
 }
 
 function escapeAttr(value: string): string {

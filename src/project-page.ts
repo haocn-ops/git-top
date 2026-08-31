@@ -64,7 +64,7 @@ function renderHtml({
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>${escapeHtml(view.name)} | Git.Top Project Knowledge</title>
+    <title>${escapeHtml(view.repo)} | Git.Top Project Knowledge</title>
     <meta name="description" content="${escapeAttr(view.description)}" />
     <link rel="canonical" href="https://git.top/projects/${escapeAttr(view.repo)}" />
     <meta property="og:title" content="${escapeAttr(`${view.repo} | Git.Top Project Knowledge`)}" />

@@ -54,6 +54,8 @@ async function testLegacyConsoleRedirects() {
   assert.match(projectsText, /<link rel="canonical" href="https:\/\/git\.top\/projects"/);
   assert.match(projectsText, /Git\.Top Projects \| Agent-Native GitHub Project Index/);
   assert.match(projectsText, /id="language-filter"/);
+  assert.match(projectsText, /SERVER RENDERED/);
+  assert.match(projectsText, /href="\/projects\/[^"]+\/[^"]+"/);
 
   const docs = await worker.fetch(new Request("https://git.top/docs"), {});
   assert.equal(docs.status, 200);
@@ -89,6 +91,7 @@ async function testLegacyConsoleRedirects() {
   const auth = await worker.fetch(new Request("https://git.top/auth.md"), {});
   assert.equal(auth.status, 200);
   assert.match(auth.headers.get("content-type") ?? "", /text\/markdown/);
+  assert.match(auth.headers.get("x-robots-tag") ?? "", /noindex, follow/);
   const authText = await auth.text();
   assert.match(authText, /# Auth\.md/);
   assert.match(authText, /Public No-Auth Surfaces/);
@@ -208,6 +211,16 @@ async function testLegacyConsoleRedirects() {
   assert.match(llmsFullText, /risk_flags/);
   assert.match(llmsFullText, /score_confidence/);
   assert.match(llmsFullText, /decision_matrix/);
+
+  const sitemap = await worker.fetch(new Request("https://git.top/sitemap.xml"), {});
+  assert.equal(sitemap.status, 200);
+  const sitemapText = await sitemap.text();
+  assert.doesNotMatch(sitemapText, /<loc>https:\/\/git\.top\/api\//);
+  assert.doesNotMatch(sitemapText, /<loc>https:\/\/git\.top\/\.well-known\//);
+  assert.doesNotMatch(sitemapText, /<loc>https:\/\/git\.top\/[^<]+\.(?:json|md|txt|svg)<\/loc>/);
+  const homeSitemapEntry = sitemapText.match(/<url><loc>https:\/\/git\.top\/<\/loc>.*?<\/url>/)?.[0] ?? "";
+  assert.doesNotMatch(homeSitemapEntry, /<lastmod>/);
+  assert.match(sitemapText, /<loc>https:\/\/git\.top\/projects\/cloudflare\/agents<\/loc><lastmod>/);
 
   const reports = await worker.fetch(new Request("https://git.top/reports"), {});
   assert.equal(reports.status, 302);
@@ -557,7 +570,7 @@ async function testAlternativesRoute() {
   assert.equal(alias.status, 200);
   assert.match(aliasText, /Alternatives Engine/);
   assert.match(aliasText, /Decision Summary/);
-  assert.match(aliasText, /<link rel="canonical" href="https:\/\/git\.top\/alternatives\/claude-code"/);
+  assert.match(aliasText, /<link rel="canonical" href="https:\/\/git\.top\/alternatives\/cloudflare\/agents"/);
 }
 
 async function testAtlasRoute() {
@@ -930,6 +943,7 @@ async function testWorkerProjectSlugLookup() {
   const graph = await worker.fetch(new Request("https://git.top/graph/cloudflare-agents"), {});
   assert.equal(graph.status, 200, "graph slug should resolve to the matching seed project");
   const graphText = await graph.text();
+  assert.match(graphText, /<link rel="canonical" href="https:\/\/git\.top\/graph\/cloudflare\/agents"/);
   assert.match(graphText, /cloudflare\/agents/);
   assert.match(graphText, /Project Context/);
   assert.match(graphText, /Maintainer/);
@@ -952,6 +966,7 @@ async function testWorkerProjectSlugLookup() {
   const aliasGraph = await worker.fetch(new Request("https://git.top/graph/claude-code"), {});
   assert.equal(aliasGraph.status, 200, "graph alias should resolve to a product-name landing page");
   const aliasGraphText = await aliasGraph.text();
+  assert.match(aliasGraphText, /<link rel="canonical" href="https:\/\/git\.top\/graph\/cloudflare\/agents"/);
   assert.match(aliasGraphText, /Project Graph/);
   assert.match(aliasGraphText, /Project Context/);
   assert.match(aliasGraphText, /Graph Summary/);

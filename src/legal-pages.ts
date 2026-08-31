@@ -29,7 +29,8 @@ export function renderPrivacyPolicyPage(): Response {
       ["Retention and requests", "Operational retention and export limits are documented in the repository runbook. For privacy or data questions, contact security@git.top. For a product issue, use the public issue tracker."],
       ["Changes", "This policy may be updated when the service or measurement boundary changes. The effective date below identifies the version currently published at this URL."]
     ],
-    "Effective 2026-08-01"
+    "Effective 2026-08-01",
+    "/privacy"
   );
 }
 
@@ -45,14 +46,16 @@ export function renderTermsPage(): Response {
       ["Availability and changes", "The service is provided on an as-available basis. Git.Top may change endpoints, data, limits, or supported client versions as the product evolves, while documenting material agent-facing contract changes."],
       ["Contact", "For security reports, use security@git.top. For general support and requests, use the GitHub issue tracker linked from the support page and distribution package."]
     ],
-    "Effective 2026-08-01"
+    "Effective 2026-08-01",
+    "/terms"
   );
 }
 
-function renderLegalPage(title: string, intro: string, sections: Array<[string, string]>, meta: string): Response {
+function renderLegalPage(title: string, intro: string, sections: Array<[string, string]>, meta: string, canonicalPath: string): Response {
   const content = sections.map(([heading, body]) => `<section><h2>${escapeHtml(heading)}</h2><p>${escapeHtml(body)}</p></section>`).join("\n");
+  const canonical = `https://git.top${canonicalPath}`;
   return new Response(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} | Git.Top</title><meta name="description" content="${escapeHtml(intro)}"><style>${baseStyles}</style></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)} | Git.Top</title><meta name="description" content="${escapeHtml(intro)}"><link rel="canonical" href="${canonical}"><meta property="og:title" content="${escapeHtml(title)} | Git.Top"><meta property="og:description" content="${escapeHtml(intro)}"><meta property="og:type" content="website"><meta property="og:url" content="${canonical}"><style>${baseStyles}</style></head>
   <body><main><nav><a class="brand" href="/">Git.Top</a><div class="nav-links"><a href="/connect">Connect</a><a href="/integrations">Integrations</a><a href="/integrations">Support</a></div></nav><article><h1>${escapeHtml(title)}</h1><p class="meta">${escapeHtml(intro)}<br>${escapeHtml(meta)}</p>${content}</article></main></body></html>`, {
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=3600" }
   });

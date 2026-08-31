@@ -161,7 +161,11 @@ export function withSiteHeaders(response: Response, request?: Request): Response
     "content-security-policy",
     "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
   );
-  if (request && isPublicCorsPath(new URL(request.url).pathname)) {
+  const pathname = request ? new URL(request.url).pathname : null;
+  if (pathname && isMachineOnlyPath(pathname)) {
+    headers.set("x-robots-tag", "noindex, follow");
+  }
+  if (pathname && isPublicCorsPath(pathname)) {
     headers.set("access-control-allow-origin", "*");
     headers.set("access-control-allow-methods", "GET, POST, OPTIONS");
     headers.set("access-control-allow-headers", "accept, content-type");
@@ -172,6 +176,27 @@ export function withSiteHeaders(response: Response, request?: Request): Response
     statusText: response.statusText,
     headers
   });
+}
+
+export function isMachineOnlyPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/api/") ||
+    pathname.startsWith("/.well-known/") ||
+    pathname === "/mcp" ||
+    pathname === "/mcp/core" ||
+    isAttributedMcpCorePath(pathname) ||
+    pathname === "/openapi.json" ||
+    pathname === "/distribution.json" ||
+    pathname === "/llms.txt" ||
+    pathname === "/llms-full.txt" ||
+    pathname === "/auth.md" ||
+    pathname === "/index.md" ||
+    pathname === "/docs.md" ||
+    pathname === "/agents.json" ||
+    pathname === "/api-catalog.json" ||
+    pathname === "/mcp.json" ||
+    pathname === "/skills.json"
+  );
 }
 
 export function isPublicCorsPath(pathname: string): boolean {
@@ -1063,14 +1088,32 @@ interface SitemapUrl {
 
 export async function renderSitemapXml(env: Env): Promise<Response> {
   const now = new Date().toISOString();
-  const urls = mergeSitemapUrls([...staticSitemapUrls(now), ...(await projectSitemapUrls(env))]);
+  const staticUrls = staticSitemapUrls(now)
+    .filter(({ path }) => isSearchIndexableSitemapPath(path))
+    .map(({ lastmod: _syntheticLastmod, ...url }) => url);
+  const urls = mergeSitemapUrls([...staticUrls, ...(await projectSitemapUrls(env))]);
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
     .map(
       ({ path, changefreq, priority, lastmod }) =>
-        `  <url><loc>${escapeXml(`${siteOrigin}${path}`)}</loc><lastmod>${escapeXml(lastmod ?? now)}</lastmod><changefreq>${escapeXml(changefreq)}</changefreq><priority>${escapeXml(priority)}</priority></url>`
+        `  <url><loc>${escapeXml(`${siteOrigin}${path}`)}</loc>${lastmod ? `<lastmod>${escapeXml(lastmod)}</lastmod>` : ""}<changefreq>${escapeXml(changefreq)}</changefreq><priority>${escapeXml(priority)}</priority></url>`
     )
     .join("\n")}\n</urlset>\n`;
   return text(body, "application/xml; charset=utf-8");
+}
+
+function isSearchIndexableSitemapPath(path: string): boolean {
+  if (
+    path.startsWith("/api/") ||
+    path.startsWith("/.well-known/") ||
+    path === "/mcp" ||
+    /\.(?:json|md|txt|svg)$/.test(path)
+  ) {
+    return false;
+  }
+  if (path.startsWith("/compare/") && compareAliasPaths().includes(path.slice("/compare/".length))) {
+    return false;
+  }
+  return !/^\/(?:graph|score|alternatives)\/[^/]+$/.test(path);
 }
 
 function staticSitemapUrls(now: string): SitemapUrl[] {

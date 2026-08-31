@@ -686,8 +686,7 @@ export async function renderAlternativesLandingPage(env: Env, rawId: string): Pr
       alternatives,
       alternativeMatches,
       comparison,
-      metadata: knowledge.metadata,
-      aliasPath: resolution.resolution === "alias" ? resolution.requestedId : undefined
+      metadata: knowledge.metadata
     })
   );
 }
@@ -752,8 +751,7 @@ function renderAlternativesHtml({
   alternatives,
   alternativeMatches,
   comparison,
-  metadata,
-  aliasPath
+  metadata
 }: {
   title: string;
   subtitle: string;
@@ -762,7 +760,6 @@ function renderAlternativesHtml({
   alternativeMatches: ReturnType<typeof generateAlternativeMatches>;
   comparison: ReturnType<typeof compareProjectKnowledge>;
   metadata: { source: string; reason: string; projectCount: number; generatedAt: string };
-  aliasPath?: string;
 }): string {
   const view = toProjectKnowledgeView(project);
   const tableProjects = [project, ...alternatives.slice(0, 5)];
@@ -773,7 +770,7 @@ function renderAlternativesHtml({
   return pageShell({
     title,
     description: subtitle,
-    canonical: `https://git.top/alternatives/${aliasPath ? encodeURIComponent(aliasPath) : projectIdPath(project.project.id)}`,
+    canonical: `https://git.top/alternatives/${projectIdPath(project.project.id)}`,
     body: String.raw`
       <header class="hero">
         <p class="eyebrow">Alternatives Engine</p>

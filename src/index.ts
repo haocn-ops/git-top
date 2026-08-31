@@ -503,7 +503,8 @@ async function routeRequest(request: Request, env: Env, url: URL, ctx?: Executio
   }
 
   if (url.pathname === "/projects") {
-    return renderExplorer({ page: "projects" });
+    const knowledge = await listProjectKnowledgeWithMeta(env);
+    return renderExplorer({ page: "projects", projects: knowledge.projects });
   }
 
   if (url.pathname === "/discover") {
