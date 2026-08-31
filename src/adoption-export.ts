@@ -15,7 +15,10 @@ interface AdoptionExportQueryOptions extends Pick<AdoptionExportOptions, "hours"
 }
 
 const adoptionGroupColumns = ["blob1", "blob2", "blob3", "blob4", "blob5", "blob6", "blob7", "blob8", "blob9", "double1"] as const;
-const historicalVerificationProbeLikePattern = "'\\\\_\\\\_verifymcp\\\\_auth\\\\_probe\\\\_%\\\\_\\\\_'";
+// Analytics Engine rejects backslash escapes in string literals. Use its
+// supported wildcard form; exact probe attribution is still enforced by the
+// bounded normalization in adoption-analytics.ts.
+const historicalVerificationProbeLikePattern = "'__verifymcp_auth_probe_%__'";
 
 export function parseAdoptionExportOptions(args: readonly string[]): AdoptionExportOptions {
   const options: AdoptionExportOptions = { ...adoptionExportDefaults, output: null };

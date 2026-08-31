@@ -358,9 +358,9 @@ test("analytics export query is fixed-field and bounded", () => {
   const filteredQuery = buildAdoptionExportQuery({ ...options, excludedCampaignSources: ["production-smoke"] });
   assert.match(filteredQuery, /blob8 NOT IN \('production-smoke'\)/);
   const operatorFilteredQuery = buildAdoptionExportQuery({ ...options, excludedCampaignSources: ["production-smoke", "operator-check"] });
-  const verificationProbePattern = String.raw`'\\_\\_verifymcp\\_auth\\_probe\\_%\\_\\_'`;
+  const verificationProbePattern = "'__verifymcp_auth_probe_%__'";
   assert.ok(operatorFilteredQuery.includes(`blob5 NOT LIKE ${verificationProbePattern}`));
-  assert.doesNotMatch(operatorFilteredQuery, /LIKE '__verifymcp_auth_probe_%'/);
+  assert.equal(operatorFilteredQuery.includes("\\"), false);
   assert.match(buildAdoptionExcludedCountQuery(168, ["production-smoke"]), /COUNT\(\) AS event_count/);
   assert.match(buildAdoptionExcludedCountQuery(168, ["production-smoke"]), /blob8 IN \('production-smoke'\)/);
   assert.ok(buildAdoptionExcludedCountQuery(168, ["production-smoke", "operator-check"])?.includes(`blob5 LIKE ${verificationProbePattern}`));
