@@ -76,6 +76,7 @@ import { sendOperationsAlert } from "./operations-alert";
 import {
   campaignSourceFromRequest,
   clientFromRequest,
+  normalizeAdoptionErrorCode,
   isAttributedMcpCorePath,
   recordAdoptionEvent,
   responseSizeBucket,
@@ -603,7 +604,7 @@ async function recordHttpAdoptionEvent(request: Request, url: URL, response: Res
     "/api/grp/query": "grp"
   };
   const operation = operations[url.pathname];
-  if (!operation || (request.method !== "GET" && request.method !== "POST")) {
+  if (!operation) {
     return;
   }
   const measurement = await measureResponse(response);
@@ -616,7 +617,8 @@ async function recordHttpAdoptionEvent(request: Request, url: URL, response: Res
     durationMs,
     responseSizeBucket: measurement.sizeBucket,
     source: measurement.source,
-    resultClass: restResultClass(response.status, measurement.errorCode)
+    resultClass: restResultClass(response.status, measurement.errorCode),
+    errorCode: normalizeAdoptionErrorCode(measurement.errorCode)
   } as const;
   recordAdoptionEvent(env, event);
   if (response.status < 400 && (operation === "workflow" || operation === "grp")) {

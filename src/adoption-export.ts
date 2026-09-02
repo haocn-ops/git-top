@@ -14,7 +14,7 @@ interface AdoptionExportQueryOptions extends Pick<AdoptionExportOptions, "hours"
   excludedCampaignSources?: readonly string[];
 }
 
-const adoptionGroupColumns = ["blob1", "blob2", "blob3", "blob4", "blob5", "blob6", "blob7", "blob8", "blob9", "double1"] as const;
+const adoptionGroupColumns = ["blob1", "blob2", "blob3", "blob4", "blob5", "blob6", "blob7", "blob8", "blob9", "blob10", "double1"] as const;
 // Analytics Engine rejects backslash escapes in string literals. Use its
 // supported wildcard form; exact probe attribution is still enforced by the
 // bounded normalization in adoption-analytics.ts.
@@ -46,7 +46,7 @@ export function parseAdoptionExportOptions(args: readonly string[]): AdoptionExp
 export function buildAdoptionExportQuery(options: AdoptionExportQueryOptions): string {
   const excludedSources = options.excludedCampaignSources ?? [];
   return [
-    "SELECT blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, double1, double2, timestamp",
+    "SELECT blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, blob10, double1, double2, timestamp",
     `FROM ${adoptionAnalyticsDataset}`,
     ...adoptionWhere(options.hours, excludedSources),
     "ORDER BY timestamp DESC",

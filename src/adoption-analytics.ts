@@ -17,6 +17,17 @@ export type AdoptionResultClass =
   | "stale_cursor"
   | "server_error";
 
+export type AdoptionErrorCode =
+  | "invalid_json"
+  | "invalid_request"
+  | "invalid_grp_request"
+  | "method_not_allowed"
+  | "unknown_tool"
+  | "project_not_found"
+  | "d1_required"
+  | "stale_page_cursor"
+  | "unknown";
+
 export interface AdoptionEvent {
   name: AdoptionEventName;
   profile?: "core" | "full";
@@ -29,6 +40,7 @@ export interface AdoptionEvent {
   durationMs?: number;
   campaignSource?: string;
   responseSizeBucket?: "empty" | "small" | "medium" | "large" | "very_large" | "unknown";
+  errorCode?: AdoptionErrorCode;
 }
 
 export interface AnalyticsEnginePoint {
@@ -41,6 +53,7 @@ export interface AnalyticsEnginePoint {
   blob7?: unknown;
   blob8?: unknown;
   blob9?: unknown;
+  blob10?: unknown;
   double1?: unknown;
   double2?: unknown;
 }
@@ -74,6 +87,7 @@ export interface AdoptionMetricsSummary {
   byClient: Record<string, AdoptionDimensionSummary>;
   byCampaignSource: Record<string, AdoptionDimensionSummary>;
   byOperation: Record<string, AdoptionDimensionSummary>;
+  byErrorCode: Record<string, number>;
   insights: {
     strongestClient: string | null;
     strongestCampaignSource: string | null;
@@ -92,6 +106,7 @@ export interface AdoptionDimensionSummary {
   agentCalls: number;
   agentCallSuccesses: number;
   errors: number;
+  errorCodes: Record<string, number>;
 }
 
 export interface AdoptionEventSample {
@@ -137,7 +152,8 @@ export function recordAdoptionEvent(env: Env, event: AdoptionEvent): void {
         dimension(event.resultClass, "unknown"),
         dimension(event.source, "unknown"),
         dimension(campaignSource, "unknown"),
-        dimension(event.responseSizeBucket, "unknown")
+        dimension(event.responseSizeBucket, "unknown"),
+        dimension(normalizeAdoptionErrorCode(event.errorCode), "unknown")
       ],
       doubles: [
         boundedNumber(event.status, 0, 599),
@@ -219,6 +235,14 @@ export function responseSizeBucket(bytes: number | undefined): AdoptionEvent["re
   return "very_large";
 }
 
+export function normalizeAdoptionErrorCode(value: unknown): AdoptionErrorCode | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+  const allowed: AdoptionErrorCode[] = ["invalid_json", "invalid_request", "invalid_grp_request", "method_not_allowed", "unknown_tool", "project_not_found", "d1_required", "stale_page_cursor", "unknown"];
+  return allowed.includes(value as AdoptionErrorCode) ? value as AdoptionErrorCode : "unknown";
+}
+
 export function normalizeAnalyticsPoint(point: AnalyticsEnginePoint): AdoptionEvent {
   const name = point.blob1;
   if (!isAdoptionEventName(name)) {
@@ -233,6 +257,7 @@ export function normalizeAnalyticsPoint(point: AnalyticsEnginePoint): AdoptionEv
   const campaignSource = operatorCampaignSourceForOperation(operation)
     ?? (rawCampaignSource === "unknown" ? undefined : rawCampaignSource);
   const responseBucket = asEnum(point.blob9, ["empty", "small", "medium", "large", "very_large", "unknown"]);
+  const errorCode = asEnum(point.blob10, ["invalid_json", "invalid_request", "invalid_grp_request", "method_not_allowed", "unknown_tool", "project_not_found", "d1_required", "stale_page_cursor", "unknown"]);
   const status = finiteNumber(point.double1);
   const durationMs = finiteNumber(point.double2);
   return {
@@ -245,6 +270,7 @@ export function normalizeAnalyticsPoint(point: AnalyticsEnginePoint): AdoptionEv
     ...(source ? { source } : {}),
     ...(campaignSource ? { campaignSource } : {}),
     ...(responseBucket ? { responseSizeBucket: responseBucket } : {}),
+    ...(errorCode && errorCode !== "unknown" ? { errorCode } : {}),
     ...(status !== undefined ? { status: boundedNumber(status, 0, 599) } : {}),
     ...(durationMs !== undefined ? { durationMs: boundedNumber(durationMs, 0, 600_000) } : {})
   };
@@ -294,6 +320,7 @@ export function summarizeAdoptionEventSamples(
   let seedBackedAgentCalls = 0;
   let campaignTaggedEvents = 0;
   let agentCallsWithCampaign = 0;
+  const byErrorCode: Record<string, number> = {};
 
   for (const sample of samples) {
     const event = sample.event;
@@ -301,6 +328,9 @@ export function summarizeAdoptionEventSamples(
     eventCount += count;
     const resultClass = event.resultClass ?? "unknown";
     outcomes[resultClass] = (outcomes[resultClass] ?? 0) + count;
+    if (event.errorCode) {
+      byErrorCode[event.errorCode] = (byErrorCode[event.errorCode] ?? 0) + count;
+    }
     const successful = resultClass === "success";
     if (event.campaignSource) {
       campaignTaggedEvents += count;
@@ -381,6 +411,7 @@ export function summarizeAdoptionEventSamples(
     byClient,
     byCampaignSource,
     byOperation,
+    byErrorCode,
     insights: {
       strongestClient: strongestDimension(byClient),
       strongestCampaignSource: strongestDimension(byCampaignSource),
@@ -492,7 +523,8 @@ function emptyDimensionSummary(): AdoptionDimensionSummary {
     workflowCompletions: 0,
     agentCalls: 0,
     agentCallSuccesses: 0,
-    errors: 0
+    errors: 0,
+    errorCodes: {}
   };
 }
 
@@ -519,6 +551,9 @@ function updateDimensionSummary(summary: AdoptionDimensionSummary, event: Adopti
   }
   if (!successful && event.name !== "connect_page_view") {
     summary.errors += count;
+    if (event.errorCode) {
+      summary.errorCodes[event.errorCode] = (summary.errorCodes[event.errorCode] ?? 0) + count;
+    }
   }
 }
 

@@ -103,6 +103,7 @@ test("MCP adoption analytics records bounded protocol outcomes when configured",
   assert.equal(points[0].blobs[3], "1.2.3");
   assert.equal(points[0].blobs[7], "registry-test");
   assert.equal(points[0].blobs[8], "small");
+  assert.equal(points[0].blobs[9], "unknown");
   assert.equal(points[0].doubles[0], 200);
   assert.ok(Number.isFinite(points[0].doubles[1]) && points[0].doubles[1] >= 0, "initialize should record bounded latency");
   assert.ok(Number.isFinite(points[1].doubles[1]) && points[1].doubles[1] >= 0, "tools/list should record bounded latency");
@@ -198,6 +199,41 @@ test("verification probes are bounded and tagged as operator traffic", async () 
   assert.equal(normalizeAnalyticsPoint({ blob1: "mcp_tool_call_completed", blob5: probe, blob8: "unknown" }).campaignSource, "operator-check");
 });
 
+test("get_project accepts the common project argument alias", async () => {
+  const response = await handleMcp(new Request("https://git.top/mcp/core", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_project", arguments: { project: "cloudflare/agents" } } })
+  }), {});
+  const body = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(body.error, undefined);
+  const result = JSON.parse(body.result.content[0].text);
+  assert.equal(result.project_id, "cloudflare/agents");
+  assert.equal(result.project.repo, "cloudflare/agents");
+});
+
+test("failed calls record bounded error codes for later diagnosis", async () => {
+  const points = [];
+  const env = { ADOPTION_ANALYTICS: { writeDataPoint(point) { points.push(point); } } };
+  await handleMcp(new Request("https://git.top/mcp/core", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_project", arguments: { project_id: "missing/project" } } })
+  }), env, { profile: "core" });
+  assert.equal(points.at(-1).blobs[9], "project_not_found");
+
+  let recording;
+  const response = await worker.fetch(new Request("https://git.top/api/grp/query", { method: "GET" }), env, {
+    waitUntil(promise) {
+      recording = promise;
+    }
+  });
+  assert.equal(response.status, 405);
+  await recording;
+  assert.equal(points.at(-1).blobs[9], "method_not_allowed");
+});
+
 test("analytics response size buckets stay bounded", () => {
   assert.equal(responseSizeBucket(undefined), "unknown");
   assert.equal(responseSizeBucket(0), "empty");
@@ -249,7 +285,8 @@ test("adoption metrics summarize the funnel without implying unique users", () =
     workflowCompletions: 1,
     agentCalls: 2,
     agentCallSuccesses: 1,
-    errors: 1
+    errors: 1,
+    errorCodes: {}
   });
   assert.deepEqual(summary.byCampaignSource.registry, {
     connectPageViews: 1,
@@ -260,7 +297,8 @@ test("adoption metrics summarize the funnel without implying unique users", () =
     workflowCompletions: 0,
     agentCalls: 0,
     agentCallSuccesses: 0,
-    errors: 0
+    errors: 0,
+    errorCodes: {}
   });
   assert.deepEqual(summary.attribution, {
     campaignTaggedEvents: 2,
@@ -294,24 +332,26 @@ test("analytics engine rows normalize into the bounded adoption event contract",
     blob2: "core",
     blob3: "codex",
     blob4: "1.2.3",
-    blob5: "recommend_project",
-    blob6: "success",
+    blob5: "get_project",
+    blob6: "not_found",
     blob7: "d1",
     blob8: "registry",
     blob9: "small",
-    double1: 200,
+    blob10: "project_not_found",
+    double1: 404,
     double2: 42
   }), {
     name: "mcp_tool_call_completed",
     profile: "core",
     clientName: "codex",
     clientVersion: "1.2.3",
-    operation: "recommend_project",
-    resultClass: "success",
+    operation: "get_project",
+    resultClass: "not_found",
     source: "d1",
     campaignSource: "registry",
     responseSizeBucket: "small",
-    status: 200,
+    errorCode: "project_not_found",
+    status: 404,
     durationMs: 42
   });
   assert.equal(normalizeAnalyticsPoint({ blob1: "mcp_initialize", blob3: "unknown" }).clientName, "unknown");
@@ -350,7 +390,7 @@ test("analytics export query is fixed-field and bounded", () => {
   assert.deepEqual(options, { hours: 48, limit: 250, output: "events.json" });
   const query = buildAdoptionExportQuery(options);
   assert.match(query, new RegExp(`FROM ${adoptionAnalyticsDataset}`));
-  assert.match(query, /SELECT blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, double1, double2, timestamp/);
+  assert.match(query, /SELECT blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, blob10, double1, double2, timestamp/);
   assert.match(query, /ORDER BY timestamp DESC/);
   assert.match(query, /INTERVAL '48' HOUR/);
   assert.match(query, /LIMIT 250/);
@@ -367,7 +407,7 @@ test("analytics export query is fixed-field and bounded", () => {
   assert.equal(buildAdoptionExcludedCountQuery(168, []), null);
   const aggregateQuery = buildAdoptionAggregateQuery({ hours: 168, limit: 10_000, excludedCampaignSources: ["production-smoke"] });
   assert.match(aggregateQuery, /COUNT\(\) AS event_count/);
-  assert.match(aggregateQuery, /GROUP BY blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, double1/);
+  assert.match(aggregateQuery, /GROUP BY blob1, blob2, blob3, blob4, blob5, blob6, blob7, blob8, blob9, blob10, double1/);
   assert.match(aggregateQuery, /blob8 NOT IN \('production-smoke'\)/);
   const latencyQuery = buildAdoptionLatencyQuery(168, ["production-smoke", "operator-check"]);
   assert.match(latencyQuery, /SELECT double2, COUNT\(\) AS sample_count/);
@@ -441,7 +481,8 @@ test("adoption report exposes a bounded failure-operation breakdown", () => {
     operation: "get_project",
     error_count: 1,
     agent_call_count: 2,
-    error_rate: 0.5
+    error_rate: 0.5,
+    error_codes: {}
   }]);
   assert.match(renderAdoptionOperationsMarkdown(report), /\| get_project \| 1 \| 2 \| 50\.0% \|/);
 });

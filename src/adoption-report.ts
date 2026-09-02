@@ -214,9 +214,9 @@ export function renderAdoptionOperationsMarkdown(report: ReturnType<typeof build
   if (failureOperations.length === 0) {
     lines.push("No failed agent-call operations were observed.");
   } else {
-    lines.push("| Operation | Failures | Agent calls | Failure rate |", "| --- | ---: | ---: | ---: |");
+    lines.push("| Operation | Failures | Agent calls | Failure rate | Error codes |", "| --- | ---: | ---: | ---: | --- |");
     for (const failure of failureOperations) {
-      lines.push(`| ${failure.operation} | ${failure.error_count} | ${failure.agent_call_count} | ${formatRate(failure.error_rate)} |`);
+      lines.push(`| ${failure.operation} | ${failure.error_count} | ${failure.agent_call_count} | ${formatRate(failure.error_rate)} | ${Object.entries(failure.error_codes).map(([code, count]) => `${code} (${count})`).join(", ") || "unknown"} |`);
     }
   }
   lines.push(
@@ -335,7 +335,8 @@ function summarizeFailureOperations(metrics: AdoptionMetricsSummary) {
       operation,
       error_count: values.errors,
       agent_call_count: values.agentCalls,
-      error_rate: Number((values.errors / values.agentCalls).toFixed(3))
+      error_rate: Number((values.errors / values.agentCalls).toFixed(3)),
+      error_codes: Object.fromEntries(Object.entries(values.errorCodes).filter(([code]) => code !== "unknown"))
     }));
 }
 

@@ -31,6 +31,7 @@ import {
   campaignSourceFromRequest,
   clientFromRequest,
   isAttributedMcpCorePath,
+  normalizeAdoptionErrorCode,
   normalizeClientName,
   normalizeClientVersion,
   recordAdoptionEvent,
@@ -167,6 +168,7 @@ const tools = [
           type: "string",
           description: "Canonical owner/repo identifier or a Git.Top product alias such as claude-code or cursor. The repo field may also contain owner/repo."
         },
+        project: { type: "string", description: "Alias for project_id; accepts a canonical owner/repo identifier or Git.Top product alias." },
         owner: { type: "string", description: "GitHub owner; use with repo when project_id is omitted." },
         repo: { type: "string", description: "GitHub repository name, or owner/repo when owner is omitted." },
         require_d1: {
@@ -802,7 +804,8 @@ export async function handleMcp(request: Request, env: Env, options: { profile?:
         campaignSource: campaignSourceFromRequest(request),
         operation: name,
         status: 400,
-        resultClass: "client_error"
+        resultClass: "client_error",
+        errorCode: "unknown_tool"
       });
       return rpcError(body.id ?? null, -32601, `Tool ${name} is not available in the ${profile} MCP profile.`);
     }
@@ -817,7 +820,8 @@ export async function handleMcp(request: Request, env: Env, options: { profile?:
         operation: name,
         status: 400,
         durationMs: Date.now() - startedAt,
-        resultClass: resultClassFromCode(result.toolError.code)
+        resultClass: resultClassFromCode(result.toolError.code),
+        errorCode: normalizeAdoptionErrorCode(adoptionErrorCodeFromToolError(result.toolError.code))
       });
       return rpcError(body.id ?? null, result.toolError.code, result.toolError.message);
     }
@@ -1353,7 +1357,7 @@ function boolArg(value: unknown): boolean | undefined {
 }
 
 function projectIdArg(args: Record<string, unknown>): string {
-  const projectId = stringArg(args.project_id);
+  const projectId = stringArg(args.project_id) ?? stringArg(args.project);
   if (projectId) {
     return projectId;
   }
@@ -1363,6 +1367,13 @@ function projectIdArg(args: Record<string, unknown>): string {
     return `${owner}/${repo}`;
   }
   return repo ?? "";
+}
+
+function adoptionErrorCodeFromToolError(code: number): string | undefined {
+  if (code === projectNotFoundCode) return "project_not_found";
+  if (code === -32003) return "d1_required";
+  if (code === -32004) return "stale_page_cursor";
+  return code === -32602 ? "invalid_request" : undefined;
 }
 
 function resolveMcpProject(projects: ProjectKnowledge[], id: string): NonNullable<ReturnType<typeof resolveProject>> | null {

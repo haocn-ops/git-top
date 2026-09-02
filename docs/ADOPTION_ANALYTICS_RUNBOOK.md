@@ -19,6 +19,7 @@ Analytics Engine points use the following stable layout:
 | `blob7` | Data source (`d1`/`seed`/`unknown`) |
 | `blob8` | Campaign source |
 | `blob9` | Response-size bucket |
+| `blob10` | Bounded error code when an operation fails |
 | `double1` | HTTP or JSON-RPC status |
 | `double2` | Bounded duration in milliseconds |
 
@@ -26,7 +27,7 @@ The event writer never includes prompts, arguments, results, repository identifi
 
 ## Review Flow
 
-1. Export a bounded time window with the repository helper. The command uses a fixed, read-only projection of the nine blobs and two doubles written by the Worker; it does not accept arbitrary SQL:
+1. Export a bounded time window with the repository helper. The command uses a fixed, read-only projection of the ten blobs and two doubles written by the Worker; it does not accept arbitrary SQL:
 
 ```sh
 export CLOUDFLARE_ACCOUNT_ID="your-account-id"
@@ -67,7 +68,7 @@ The scheduled `.github/workflows/adoption-report.yml` workflow runs this report 
 
 Do not reuse the Worker deployment token when a narrower read-only analytics token is available. Never print the token or upload raw Analytics Engine rows as a workflow artifact.
 
-The command normalizes raw point fields through `normalizeAnalyticsPoint()` and then reports the discovery-to-first-value call counts, `firstValueCallsPerInitialization`, tool success rate, strict-source rejection rate, seed fallback rate, p50/p95 latency, and bounded client/campaign/operation breakdowns. `firstValueCallsPerInitialization` is an activity ratio and may exceed `1`; it is not an activation conversion rate. The structured `insights` identify the strongest client, campaign source, operation, and primary failure mode only when the corresponding sample contains positive activity; otherwise the field is `null`. Latency percentiles use the nearest-rank method over the exported bounded samples.
+The command normalizes raw point fields through `normalizeAnalyticsPoint()` and then reports the discovery-to-first-value call counts, `firstValueCallsPerInitialization`, tool success rate, strict-source rejection rate, seed fallback rate, p50/p95 latency, and bounded client/campaign/operation breakdowns. Failed operations include low-cardinality error-code counts such as `project_not_found`, `method_not_allowed`, `unknown_tool`, and `invalid_grp_request`; no request arguments or project identifiers are exported. `firstValueCallsPerInitialization` is an activity ratio and may exceed `1`; it is not an activation conversion rate. The structured `insights` identify the strongest client, campaign source, operation, and primary failure mode only when the corresponding sample contains positive activity; otherwise the field is `null`. Latency percentiles use the nearest-rank method over the exported bounded samples.
 
 The summary deliberately reports calls rather than unique users or sessions. Git.Top has no identity mechanism and must not infer retention, unique-user activation, or returning installs from request metadata.
 
