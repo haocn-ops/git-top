@@ -73,7 +73,7 @@ export function buildAgentApiExamples(): AgentApiExamples {
         "POST",
         "/api/recommend",
         'curl -X POST "https://git.top/api/recommend?require_d1=true" -H "content-type: application/json" -d \'{"use_case":"build browser automation agents","constraints":{"deployment":"docker","category":"browser_agent"},"limit":5}\'',
-        ["recommendations[].decision_summary", "recommendations[].fit_profile", "recommendations[].risk_flags", "recommendations[].ranking_signals"],
+        ["recommendations[].decision_summary", "recommendations[].fit_profile", "recommendations[].risk_flags", "recommendations[].ranking_signals", "recommendations[].verification"],
         ["metadata.source=d1", "recommendations[].confidence", "recommendations[].unmatched_constraints"],
         "Return the top fit, one credible alternative, caveats, and the data source."
       ),
@@ -121,8 +121,8 @@ export function buildAgentApiExamples(): AgentApiExamples {
         "POST",
         "/mcp",
         'curl -X POST https://git.top/mcp -H "content-type: application/json" -d \'{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_project","arguments":{"owner":"cloudflare","repo":"agents","require_d1":true}}}\'',
-        ["result.project", "result.knowledge", "result.quality_signal_confidence", "result.metadata.source"],
-        ["result.metadata.source=d1", "classification evidence", "quality_signal_confidence"],
+        ["result.project", "result.project.verification", "result.knowledge", "result.quality_signal_confidence", "result.metadata.source"],
+        ["result.metadata.source=d1", "classification evidence", "quality_signal_confidence", "result.project.verification.signals.*"],
         "Use compare_projects or get_project_graph after fetching a candidate."
       ),
       example(
@@ -133,7 +133,7 @@ export function buildAgentApiExamples(): AgentApiExamples {
         "POST",
         "/api/grp/query",
         'curl -X POST "https://git.top/api/grp/query?require_d1=true" -H "content-type: application/json" -d \'{"goal":"compose an autonomous coding stack with MCP tools","mode":"compose","constraints":{"agent_ready":true}}\'',
-        ["solution_paths", "recommended_stack", "nodes", "edges", "metadata.data_source"],
+        ["solution_paths", "recommended_stack", "nodes", "edges", "evidence.verification", "metadata.data_source"],
         ["metadata.data_source.source=d1", "nodes[].repo", "confidence"],
         "Validate each recommended project with /api/project, /api/score, and /api/compare."
       )

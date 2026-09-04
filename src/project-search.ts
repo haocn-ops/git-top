@@ -399,6 +399,7 @@ export function recommendProjectList(projects: ProjectKnowledge[], query: Recomm
         evidence: {
           classification: projectView.classification,
           quality_signal_confidence: projectView.qualitySignalConfidence,
+          verification: projectView.verification,
           source_fields: sourceFields,
           caveats,
           recommendation_reasons: reasons,

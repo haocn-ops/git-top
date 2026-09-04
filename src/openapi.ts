@@ -6,7 +6,7 @@ export const openApiDocument = {
     title: "Git.Top Agent API",
     version: "0.1.0",
     description:
-      "Agent-native GitHub project knowledge API for search, project lookup, alternatives, comparison, graph reasoning, quality, and schema discovery. High-confidence clients should inspect metadata.source, metadata.reason, trust fields, classification evidence, and quality_signal_confidence, and use require_d1=true when seed fallback should fail closed."
+      "Agent-native GitHub project knowledge API for search, project lookup, alternatives, comparison, graph reasoning, quality, and schema discovery. High-confidence clients should inspect metadata.source, metadata.reason, trust fields, classification evidence, quality_signal_confidence, verification signals, and migration validation steps, and use require_d1=true when seed fallback should fail closed."
   },
   servers: [
     {
@@ -382,7 +382,7 @@ export const openApiDocument = {
           }
         },
         responses: {
-          "200": jsonResponse("Project score explanation with dimensions, adoption guidance, risk flags, next actions, evidence, and metadata", "#/components/schemas/ScoreResponse"),
+          "200": jsonResponse("Project score explanation with dimensions, adoption guidance, risk flags, verification, next actions, evidence, and metadata", "#/components/schemas/ScoreResponse"),
           "400": jsonResponse("Invalid score request", "#/components/schemas/ErrorResponse"),
           "404": jsonResponse("Project not found", "#/components/schemas/ErrorResponse")
         }
@@ -390,9 +390,9 @@ export const openApiDocument = {
     },
     "/api/graph": {
       get: {
-        summary: "Return project relationship graph nodes, edges, stats, summary, next actions, project context, and relationship groups.",
+        summary: "Return project relationship graph nodes, edges, stats, summary, next actions, project context, relationship groups, and migration paths.",
         parameters: [queryParam("repo", "Optional focus repository or Git.Top product alias such as claude-code"), queryParam("limit", "Maximum project count"), queryParam("require_d1", "Fail closed unless D1-backed data is available")],
-        responses: { "200": jsonResponse("Knowledge graph with graph_stats, summary, next_actions, alternatives, related projects, dependencies, deployment targets, and use cases when focused on a project", "#/components/schemas/GraphResponse", graphExample()) }
+        responses: { "200": jsonResponse("Knowledge graph with graph_stats, summary, next_actions, migration_paths, alternatives, related projects, dependencies, deployment targets, and use cases when focused on a project", "#/components/schemas/GraphResponse", graphExample()) }
       },
       post: {
         summary: "Return a project relationship graph from a structured JSON body.",
@@ -406,7 +406,7 @@ export const openApiDocument = {
           }
         },
         responses: {
-          "200": jsonResponse("Knowledge graph with project context, graph_stats, summary, next_actions, and relationship groups", "#/components/schemas/GraphResponse"),
+          "200": jsonResponse("Knowledge graph with project context, graph_stats, summary, next_actions, relationship groups, and heuristic migration paths", "#/components/schemas/GraphResponse"),
           "400": jsonResponse("Invalid graph request", "#/components/schemas/ErrorResponse")
         }
       }
@@ -427,16 +427,16 @@ export const openApiDocument = {
     },
     "/api/graph/{owner}/{repo}": {
       get: {
-        summary: "Return project relationship graph nodes, edges, stats, summary, next actions, project context, and relationship groups for one project.",
+        summary: "Return project relationship graph nodes, edges, stats, summary, next actions, project context, relationship groups, and migration paths for one project.",
         parameters: [pathParam("owner", "GitHub owner or single-segment project alias when using /api/graph/{project}"), pathParam("repo", "GitHub repository name"), queryParam("limit", "Maximum project count"), queryParam("require_d1", "Fail closed unless D1-backed data is available")],
-        responses: { "200": jsonResponse("Focused project knowledge graph with graph_stats, summary, next_actions, grouped alternatives, related projects, dependencies, deployment targets, and use cases", "#/components/schemas/GraphResponse") }
+        responses: { "200": jsonResponse("Focused project knowledge graph with graph_stats, summary, next_actions, grouped alternatives, heuristic migration paths, related projects, dependencies, deployment targets, and use cases", "#/components/schemas/GraphResponse") }
       }
     },
     "/api/graph/{project}": {
       get: {
-        summary: "Return a focused project relationship graph by short slug, encoded owner/repo, or Git.Top product alias.",
+        summary: "Return a focused project relationship graph by short slug, encoded owner/repo, or Git.Top product alias, including heuristic migration paths.",
         parameters: [pathParam("project", "Project slug, encoded owner/repo id, or product alias such as claude-code"), queryParam("limit", "Maximum project count"), queryParam("require_d1", "Fail closed unless D1-backed data is available")],
-        responses: { "200": jsonResponse("Focused project knowledge graph with resolved_from, graph_stats, summary, next_actions, grouped alternatives, related projects, dependencies, deployment targets, and use cases", "#/components/schemas/GraphResponse"), "404": jsonResponse("Project not found", "#/components/schemas/ErrorResponse") }
+        responses: { "200": jsonResponse("Focused project knowledge graph with resolved_from, graph_stats, summary, next_actions, grouped alternatives, heuristic migration paths, related projects, dependencies, deployment targets, and use cases", "#/components/schemas/GraphResponse"), "404": jsonResponse("Project not found", "#/components/schemas/ErrorResponse") }
       }
     },
     "/api/quality": {
@@ -848,6 +848,54 @@ export const openApiDocument = {
         },
         additionalProperties: true
       },
+      VerificationSignal: {
+        type: "object",
+        description: "One project verification signal. observed and inferred are indexed evidence; not_run means the independent probe has not been executed.",
+        required: ["status", "source", "evidence"],
+        properties: {
+          status: { type: "string", enum: ["verified", "observed", "inferred", "not_run", "not_applicable", "unknown"] },
+          source: { type: "string", enum: ["github_metadata", "git_top_heuristic", "git_top_runtime"] },
+          evidence: { type: "array", items: { type: "string" } }
+        },
+        additionalProperties: false
+      },
+      VerificationPackage: {
+        type: "object",
+        description: "Structured verification coverage for project selection. It does not claim install, security, runtime, or MCP execution unless a signal is verified.",
+        required: ["schema_version", "overall_status", "observed_at", "signals", "coverage", "next_steps"],
+        properties: {
+          schema_version: { type: "string", const: "git-top.verification.v1" },
+          overall_status: { type: "string", enum: ["complete", "partial", "unverified"] },
+          observed_at: { type: ["string", "null"], format: "date-time" },
+          signals: {
+            type: "object",
+            required: ["activity", "license", "documentation", "runtime", "install", "security", "mcp"],
+            properties: {
+              activity: { $ref: "#/components/schemas/VerificationSignal" },
+              license: { $ref: "#/components/schemas/VerificationSignal" },
+              documentation: { $ref: "#/components/schemas/VerificationSignal" },
+              runtime: { $ref: "#/components/schemas/VerificationSignal" },
+              install: { $ref: "#/components/schemas/VerificationSignal" },
+              security: { $ref: "#/components/schemas/VerificationSignal" },
+              mcp: { $ref: "#/components/schemas/VerificationSignal" }
+            },
+            additionalProperties: false
+          },
+          coverage: {
+            type: "object",
+            required: ["observed", "inferred", "not_run", "unknown"],
+            properties: {
+              observed: { type: "integer", minimum: 0 },
+              inferred: { type: "integer", minimum: 0 },
+              not_run: { type: "integer", minimum: 0 },
+              unknown: { type: "integer", minimum: 0 }
+            },
+            additionalProperties: false
+          },
+          next_steps: { type: "array", items: { type: "string" } }
+        },
+        additionalProperties: false
+      },
       ProjectCard: {
         type: "object",
         description: "Compact project card used in search, recommendations, comparison, alternatives, and related project lists.",
@@ -875,6 +923,7 @@ export const openApiDocument = {
           score: { type: "number" },
           classification: { type: "object", additionalProperties: true },
           quality_signal_confidence: { $ref: "#/components/schemas/QualitySignalConfidence" },
+          verification: { $ref: "#/components/schemas/VerificationPackage" },
           summary: { $ref: "#/components/schemas/ProjectSummary" },
           evidence: { $ref: "#/components/schemas/NormalizedEvidence" },
           caveats: { type: "array", items: { type: "string" } },
@@ -890,6 +939,7 @@ export const openApiDocument = {
         properties: {
           classification: { type: "object", additionalProperties: true },
           quality_signal_confidence: { $ref: "#/components/schemas/QualitySignalConfidence" },
+          verification: { oneOf: [{ $ref: "#/components/schemas/VerificationPackage" }, { type: "null" }] },
           source_fields: { type: "array", items: { type: "string" } },
           caveats: { type: "array", items: { type: "string" } },
           confidence_reason: { type: "string" },
@@ -997,7 +1047,7 @@ export const openApiDocument = {
       },
       ProjectResponse: {
         type: "object",
-        description: "Full project lookup response. Agents should read summary first, then classification, quality_signal_confidence, metadata, and related evidence before citing claims.",
+        description: "Full project lookup response. Agents should read summary first, then classification, quality_signal_confidence, verification, metadata, and related evidence before citing claims.",
         required: ["project_id", "repo", "summary", "knowledge", "metadata"],
         properties: {
           project_id: { type: "string" },
@@ -1023,6 +1073,7 @@ export const openApiDocument = {
           agent_score: { type: "number" },
           classification: { type: "object", additionalProperties: true },
           quality_signal_confidence: { $ref: "#/components/schemas/QualitySignalConfidence" },
+          verification: { $ref: "#/components/schemas/VerificationPackage" },
           evidence: { $ref: "#/components/schemas/NormalizedEvidence" },
           caveats: { type: "array", items: { type: "string" } },
           confidence_reason: { type: "string" },
@@ -1622,6 +1673,7 @@ export const openApiDocument = {
           graph_stats: { type: "object", additionalProperties: true },
           next_actions: { type: "array", items: { $ref: "#/components/schemas/NextAction" } },
           relationship_groups: { type: "object", additionalProperties: true },
+          migration_paths: { type: "array", items: { $ref: "#/components/schemas/MigrationPath" } },
           nodes: { type: "array", items: { $ref: "#/components/schemas/GraphNode" } },
           edges: { type: "array", items: { $ref: "#/components/schemas/GraphEdge" } },
           evidence: { $ref: "#/components/schemas/NormalizedEvidence" },
@@ -1670,6 +1722,22 @@ export const openApiDocument = {
         },
         additionalProperties: true
       },
+      MigrationPath: {
+        type: "object",
+        description: "Heuristic migration decision aid. It is not a drop-in compatibility or production readiness guarantee.",
+        required: ["from", "to", "compatibility", "estimated_cost", "shared_signals", "gaps", "validation_steps", "evidence"],
+        properties: {
+          from: { type: "string" },
+          to: { type: "string" },
+          compatibility: { type: "string", enum: ["high", "medium", "low", "unknown"] },
+          estimated_cost: { type: "string", enum: ["low", "medium", "high", "unknown"] },
+          shared_signals: { type: "array", items: { type: "string" } },
+          gaps: { type: "array", items: { type: "string" } },
+          validation_steps: { type: "array", items: { type: "string" } },
+          evidence: { type: "array", items: { type: "string" } }
+        },
+        additionalProperties: false
+      },
       ScoreResponse: {
         type: "object",
         required: ["project_id", "score", "git_top_score", "dimensions", "score_confidence", "metadata"],
@@ -1681,6 +1749,7 @@ export const openApiDocument = {
           git_top_score: { type: "number" },
           quality_score: { type: "number" },
           agent_score: { type: "number" },
+          verification: { $ref: "#/components/schemas/VerificationPackage" },
           git_top_score_breakdown: { type: "object", additionalProperties: { type: "number" } },
           dimensions: { type: "array", items: { $ref: "#/components/schemas/ScoreDimension" } },
           summary: { type: "string" },
@@ -2220,6 +2289,7 @@ function projectCardExample() {
     git_top_score: 86,
     quality_score: 82,
     agent_score: 90,
+    verification: verificationExample(),
     quality_signal_confidence: {
       stars_30d_delta: "snapshot",
       commits_30d: "complete",
@@ -2227,15 +2297,38 @@ function projectCardExample() {
       contributors_90d: "complete"
     },
     evidence: {
-      source_fields: ["agent_card.classification", "metrics"],
+      source_fields: ["agent_card.classification", "metrics", "verification.signals"],
       caveats: [],
       confidence_reason: "Evidence is usable for comparison.",
+      verification: verificationExample(),
       last_verified_at: "2026-07-04T00:00:00.000Z"
     },
     caveats: [],
     confidence_reason: "Evidence is usable for comparison.",
-    source_fields: ["agent_card.classification", "metrics"],
+    source_fields: ["agent_card.classification", "metrics", "verification.signals"],
     last_verified_at: "2026-07-04T00:00:00.000Z"
+  };
+}
+
+function verificationExample() {
+  return {
+    schema_version: "git-top.verification.v1",
+    overall_status: "partial",
+    observed_at: "2026-07-04T00:00:00.000Z",
+    signals: {
+      activity: { status: "observed", source: "github_metadata", evidence: ["project.pushed_at", "metrics.recent_push_days"] },
+      license: { status: "observed", source: "github_metadata", evidence: ["project.license"] },
+      documentation: { status: "observed", source: "github_metadata", evidence: ["project.description"] },
+      runtime: { status: "inferred", source: "git_top_heuristic", evidence: ["agent_card.deployment", "agent_card.cloudflare_ready"] },
+      install: { status: "not_run", source: "git_top_runtime", evidence: ["installation/build probe is not enabled"] },
+      security: { status: "not_run", source: "git_top_runtime", evidence: ["dependency/security scan is not enabled"] },
+      mcp: { status: "not_applicable", source: "git_top_runtime", evidence: ["project is not classified as mcp_server"] }
+    },
+    coverage: { observed: 3, inferred: 1, not_run: 2, unknown: 0 },
+    next_steps: [
+      "Run an installation/build probe before production adoption.",
+      "Run a dependency and security scan before treating the score as a trust claim."
+    ]
   };
 }
 
@@ -2432,20 +2525,22 @@ function projectExample() {
     classification: {
       category: { value: "agent_framework", confidence: "high", evidence: ["Repository topics and README mention agents."] }
     },
+    verification: verificationExample(),
     quality_signal_confidence: projectCardExample().quality_signal_confidence,
     evidence: {
       classification: {
         category: { value: "agent_framework", confidence: "high", evidence: ["Repository topics and README mention agents."] }
       },
       quality_signal_confidence: projectCardExample().quality_signal_confidence,
-      source_fields: ["project.description", "agent_card.classification", "metrics"],
+      verification: verificationExample(),
+      source_fields: ["project.description", "agent_card.classification", "metrics", "verification.signals"],
       caveats: [],
       confidence_reason: "Classification evidence and quality signals are usable for shortlist reasoning.",
       last_verified_at: "2026-07-04T00:00:00.000Z"
     },
     caveats: [],
     confidence_reason: "Classification evidence and quality signals are usable for shortlist reasoning.",
-    source_fields: ["project.description", "agent_card.classification", "metrics"],
+    source_fields: ["project.description", "agent_card.classification", "metrics", "verification.signals"],
     last_verified_at: "2026-07-04T00:00:00.000Z",
     metadata: metadataExample()
   };
@@ -2474,13 +2569,14 @@ function recommendationExample() {
         confidence: "high",
         confidence_reason: "High confidence because deployment and category constraints match.",
         evidence: {
-          source_fields: ["recommendation.ranking_signals", "agent_card.classification", "metrics"],
+          source_fields: ["recommendation.ranking_signals", "agent_card.classification", "metrics", "verification.signals"],
           caveats: [],
           confidence_reason: "High confidence because deployment and category constraints match.",
+          verification: verificationExample(),
           last_verified_at: "2026-07-04T00:00:00.000Z"
         },
         caveats: [],
-        source_fields: ["recommendation.ranking_signals", "agent_card.classification", "metrics"],
+        source_fields: ["recommendation.ranking_signals", "agent_card.classification", "metrics", "verification.signals"],
         last_verified_at: "2026-07-04T00:00:00.000Z",
         next_actions: [{ label: "Inspect graph", href: "/api/graph/cloudflare/agents", kind: "graph" }]
       }
@@ -2493,7 +2589,7 @@ function benchmarkExample() {
   return {
     name: "Git.Top Public Trust Benchmark",
     positioning: "The Knowledge Graph of Open Source",
-    summary: "Recommendation eval top-3 hit rate is 1; explanation checks are 12/12; data trust is 82/100 with 12 review queue items.",
+    summary: "Recommendation eval top-3 hit rate is 1; explanation checks are 14/14; data trust is 82/100 with 12 review queue items.",
     generated_at: "2026-07-04T00:00:00.000Z",
     evaluation: {
       generated_at: "2026-06-30T00:08:13.734Z",
@@ -2509,8 +2605,8 @@ function benchmarkExample() {
     },
     explanations: {
       generated_at: "2026-07-04T02:51:39.580Z",
-      checks: 12,
-      passed: 12,
+      checks: 14,
+      passed: 14,
       failed: 0,
       coverage: 1,
       source_report: "docs/EVAL_EXPLANATIONS.md"
@@ -2683,6 +2779,7 @@ function alternativesExample() {
     source_fields: ["agent_card.classification", "alternative.match_signals", "alternative.similarity_score", "alternative.replacement_type"],
     caveats: ["Compare deployment, language, and dependency fit before switching."],
     confidence_reason: "Top alternative has 81/100 similarity with same category evidence.",
+    verification: verificationExample(),
     last_verified_at: "2026-07-04T00:00:00.000Z"
   };
   return {
@@ -2723,9 +2820,10 @@ function alternativesExample() {
 
 function graphExample() {
   const evidence = {
-    source_fields: ["agent_card.classification", "graph.nodes", "graph.edges", "graph.relationship_groups"],
+    source_fields: ["agent_card.classification", "graph.nodes", "graph.edges", "graph.relationship_groups", "graph.migration_paths", "verification.signals"],
     caveats: [],
     confidence_reason: "cloudflare/agents graph is grounded in indexed alternatives, related projects, deployments, dependencies, and use cases.",
+    verification: verificationExample(),
     last_verified_at: "2026-07-04T00:00:00.000Z"
   };
   return {
@@ -2748,6 +2846,18 @@ function graphExample() {
       deployment_targets: ["cloudflare"],
       use_cases: ["stateful agents"]
     },
+    migration_paths: [
+      {
+        from: "cloudflare/agents",
+        to: "langchain-ai/langgraph",
+        compatibility: "medium",
+        estimated_cost: "medium",
+        shared_signals: ["category:agent_framework", "use_case:stateful agents"],
+        gaps: ["Deployment targets and primary language require review."],
+        validation_steps: ["Compare API, configuration, license, and dependency requirements.", "Run the target project's minimal example or test suite."],
+        evidence: ["agent_card.category", "agent_card.deployment", "agent_card.use_cases", "project.language", "project.license"]
+      }
+    ],
     nodes: [
       { id: "cloudflare/agents", label: "agents", kind: "project", repo: "cloudflare/agents", score: 90 },
       { id: "deployment:cloudflare", label: "cloudflare", kind: "deployment" }
@@ -2764,9 +2874,10 @@ function graphExample() {
 
 function grpExample() {
   const evidence = {
-    source_fields: ["grp.request", "grp.decomposition", "grp.seeds", "grp.nodes", "grp.edges", "grp.solution_paths", "grp.recommended_stack"],
+    source_fields: ["grp.request", "grp.decomposition", "grp.seeds", "grp.nodes", "grp.edges", "grp.solution_paths", "grp.recommended_stack", "verification.signals"],
     caveats: [],
     confidence_reason: "GRP result is grounded in retrieved seed projects, graph nodes, and relationship or path evidence.",
+    verification: verificationExample(),
     last_verified_at: "2026-07-04T00:00:00.000Z"
   };
   return {
@@ -2803,6 +2914,7 @@ function scoreExample() {
     git_top_score: 86,
     quality_score: 82,
     agent_score: 90,
+    verification: verificationExample(),
     dimensions: [{ key: "agent_readability", label: "Agent Readability", score: 92, weight: 16, contribution: 14.7 }],
     summary: "cloudflare/agents scores 86/100.",
     adoption_guidance: "Strong candidate for shortlist inclusion.",
@@ -2819,14 +2931,15 @@ function scoreExample() {
     evidence: {
       deployments: ["cloudflare"],
       quality_signal_confidence: projectCardExample().quality_signal_confidence,
-      source_fields: ["agent_card.classification", "metrics"],
+      verification: verificationExample(),
+      source_fields: ["agent_card.classification", "metrics", "verification.signals"],
       caveats: [],
       confidence_reason: "Score evidence is strong enough for shortlist ranking.",
       last_verified_at: "2026-07-04T00:00:00.000Z"
     },
     caveats: [],
     confidence_reason: "Score evidence is strong enough for shortlist ranking.",
-    source_fields: ["agent_card.classification", "metrics"],
+    source_fields: ["agent_card.classification", "metrics", "verification.signals"],
     last_verified_at: "2026-07-04T00:00:00.000Z",
     links: { compare_api: "/api/compare?repos=cloudflare/agents" },
     next_actions: [{ label: "Compare shortlist", href: "/api/compare?repos=cloudflare/agents", kind: "compare" }],

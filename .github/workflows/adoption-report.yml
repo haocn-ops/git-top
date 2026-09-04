@@ -2,7 +2,7 @@ name: Adoption Report
 
 on:
   schedule:
-    - cron: "40 2 * * 1"
+    - cron: "40 2 * * *"
   workflow_dispatch:
 
 permissions:

@@ -195,7 +195,8 @@ export const projectV2JsonSchema = {
     "score",
     "git_top_score",
     "quality_score",
-    "agent_score"
+    "agent_score",
+    "verification"
   ],
   properties: {
     repo: { type: "string", pattern: "^[^/\\s]+/[^/\\s]+$" },
@@ -286,6 +287,7 @@ export const projectV2JsonSchema = {
         contributors_90d: { type: "string", enum: ["complete", "partial", "unknown"] }
       }
     },
+    verification: { $ref: "#/$defs/verification_package" },
     git_top_score: { type: "integer", minimum: 0, maximum: 100 },
     git_top_score_breakdown: {
       type: "object",
@@ -322,6 +324,52 @@ export const projectV2JsonSchema = {
         confidence: { type: "string", enum: ["high", "medium", "low"] },
         evidence: { type: "array", items: { type: "string" } }
       }
+    },
+    verification_signal: {
+      type: "object",
+      required: ["status", "source", "evidence"],
+      properties: {
+        status: { type: "string", enum: ["verified", "observed", "inferred", "not_run", "not_applicable", "unknown"] },
+        source: { type: "string", enum: ["github_metadata", "git_top_heuristic", "git_top_runtime"] },
+        evidence: { type: "array", items: { type: "string" } }
+      },
+      additionalProperties: false
+    },
+    verification_package: {
+      type: "object",
+      required: ["schema_version", "overall_status", "observed_at", "signals", "coverage", "next_steps"],
+      properties: {
+        schema_version: { type: "string", const: "git-top.verification.v1" },
+        overall_status: { type: "string", enum: ["complete", "partial", "unverified"] },
+        observed_at: { type: ["string", "null"], format: "date-time" },
+        signals: {
+          type: "object",
+          required: ["activity", "license", "documentation", "runtime", "install", "security", "mcp"],
+          properties: {
+            activity: { $ref: "#/$defs/verification_signal" },
+            license: { $ref: "#/$defs/verification_signal" },
+            documentation: { $ref: "#/$defs/verification_signal" },
+            runtime: { $ref: "#/$defs/verification_signal" },
+            install: { $ref: "#/$defs/verification_signal" },
+            security: { $ref: "#/$defs/verification_signal" },
+            mcp: { $ref: "#/$defs/verification_signal" }
+          },
+          additionalProperties: false
+        },
+        coverage: {
+          type: "object",
+          required: ["observed", "inferred", "not_run", "unknown"],
+          properties: {
+            observed: { type: "integer", minimum: 0 },
+            inferred: { type: "integer", minimum: 0 },
+            not_run: { type: "integer", minimum: 0 },
+            unknown: { type: "integer", minimum: 0 }
+          },
+          additionalProperties: false
+        },
+        next_steps: { type: "array", items: { type: "string" } }
+      },
+      additionalProperties: false
     }
   }
 } as const;

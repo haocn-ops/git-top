@@ -46,6 +46,18 @@ await check("project lookup exposes normalized evidence package", async () => {
   assert.equal(typeof response.body.last_verified_at, "string");
 });
 
+await check("project lookup exposes bounded verification coverage", async () => {
+  const response = await request(`/api/project/${encodeURIComponent(mockD1ProjectId)}`, mockD1Env());
+  assert.equal(response.status, 200);
+  assert.equal(response.body.verification.schema_version, "git-top.verification.v1");
+  assert.ok(["complete", "partial", "unverified"].includes(response.body.verification.overall_status));
+  assert.equal(response.body.verification.signals.install.status, "not_run");
+  assert.equal(response.body.verification.signals.security.status, "not_run");
+  assert.ok(Object.values(response.body.verification.signals).filter((signal) => signal.status === "not_run").length >= 2);
+  assert.equal(Object.values(response.body.verification.signals).filter((signal) => signal.status === "verified").length, 0);
+  assert.equal(response.body.evidence.verification.schema_version, "git-top.verification.v1");
+});
+
 await check("recommendations include explainable ranking fields", async () => {
   const response = await request("/api/recommend?use_case=cloudflare%20agent%20framework&deployment=cloudflare&cloudflare_ready=true&limit=1");
   assert.equal(response.status, 200);
@@ -123,6 +135,19 @@ await check("graph responses expose normalized evidence fields", async () => {
   assert.ok(Array.isArray(response.body.caveats));
   assert.ok(Array.isArray(response.body.source_fields));
   assert.equal(typeof response.body.last_verified_at, "string");
+});
+
+await check("focused graph exposes migration paths and verification evidence", async () => {
+  const response = await request(`/api/graph/${encodeURIComponent(mockD1ProjectId)}?limit=8`, mockD1Env());
+  assert.equal(response.status, 200);
+  assert.ok(Array.isArray(response.body.migration_paths));
+  assert.ok(response.body.evidence.verification === null || response.body.evidence.verification.schema_version === "git-top.verification.v1");
+  for (const path of response.body.migration_paths) {
+    assert.equal(typeof path.from, "string");
+    assert.equal(typeof path.to, "string");
+    assert.ok(["high", "medium", "low", "unknown"].includes(path.compatibility));
+    assert.ok(Array.isArray(path.validation_steps));
+  }
 });
 
 await check("quality report exposes score and risk explanation", async () => {

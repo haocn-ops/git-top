@@ -9,6 +9,7 @@ import type { ScoredProject } from "./grp-candidates";
 import type { GrpConstraints, GrpMode, GrpRequest } from "./grp-request";
 import type { GrpResponse } from "./grp-response";
 import type { GrpAlternative, GrpComparison, GrpEdge, GrpNode, SolutionPath, StackRole } from "./grp-types";
+import { toProjectKnowledgeView } from "./project-view";
 import type { ProjectKnowledge } from "./types";
 
 export { normalizeGrpRequest } from "./grp-request";
@@ -84,6 +85,7 @@ function grpEvidence(
     .filter(Boolean)
     .sort()
     .at(-1) ?? null;
+  const verification = seeds[0] ? toProjectKnowledgeView(seeds[0].item).verification : null;
   const confidenceReason =
     seeds.length > 0 && nodes.length > 0 && (edges.length > 0 || solutionPaths.length > 0 || recommendedStack.length > 0)
       ? "GRP result is grounded in retrieved seed projects, graph nodes, and relationship or path evidence."
@@ -92,6 +94,7 @@ function grpEvidence(
     sourceFields: ["grp.request", "grp.decomposition", "grp.seeds", "grp.nodes", "grp.edges", "grp.solution_paths", "grp.recommended_stack"],
     caveats,
     confidenceReason,
-    lastVerifiedAt
+    lastVerifiedAt,
+    verification
   };
 }

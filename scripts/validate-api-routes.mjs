@@ -373,6 +373,7 @@ async function testWorkflowRoute() {
   assert.ok(workflow.body.shortlist.length > 0);
   assert.ok(workflow.body.shortlist.length <= 3);
   assert.ok(typeof workflow.body.shortlist[0].decision_summary === "string");
+  assert.equal(workflow.body.shortlist[0].verification.schema_version, "git-top.verification.v1");
   assert.ok(Array.isArray(workflow.body.trend_context.top_categories));
   assert.ok(Array.isArray(workflow.body.agent_map.short_path));
   assert.equal(workflow.body.agent_map.short_path[0].concept, "Trust preflight");
@@ -975,8 +976,8 @@ async function testBenchmarkRoute() {
   assert.ok(benchmark.body.evaluation.top1_hit_rate > 0.9);
   assert.equal(benchmark.body.evaluation.unacceptable_hit_count, 0);
   assert.ok(Array.isArray(benchmark.body.evaluation.review_focus));
-  assert.equal(benchmark.body.explanations.checks, 12);
-  assert.equal(benchmark.body.explanations.passed, 12);
+  assert.equal(benchmark.body.explanations.checks, 14);
+  assert.equal(benchmark.body.explanations.passed, 14);
   assert.equal(benchmark.body.explanations.failed, 0);
   assert.equal(benchmark.body.explanations.coverage, 1);
   assert.ok(typeof benchmark.body.data_coverage.release_score === "number");
@@ -1013,6 +1014,9 @@ async function testSchemaRoutes() {
   assert.deepEqual(projectSchema.body.properties.project_kind.enum, ["project", "collection"]);
   assert.equal(projectSchema.body.properties.collection_metadata.$ref, "#/$defs/collection_metadata");
   assert.equal(projectSchema.body.properties.quality_signal_confidence.type, "object");
+  assert.equal(projectSchema.body.properties.verification.$ref, "#/$defs/verification_package");
+  assert.ok(projectSchema.body.$defs.verification_signal);
+  assert.ok(projectSchema.body.$defs.verification_package);
 
   const agentMap = await getJson("/api/agent-map");
   assert.equal(agentMap.status, 200);
@@ -1024,6 +1028,9 @@ async function testSchemaRoutes() {
   assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "API examples" && surface.rest.includes("GET /api/examples")));
   assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "API and MCP discovery" && surface.rest.includes("GET /mcp")));
   assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "API and MCP discovery" && surface.rest.includes("GET /distribution.json")));
+  assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "Project knowledge" && surface.output_fields.includes("verification")));
+  assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "Project graph" && surface.output_fields.includes("migration_paths")));
+  assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "Project graph" && surface.trust_fields.includes("evidence.verification.signals.*")));
   assert.equal(agentMap.body.distribution_url, "https://git.top/distribution.json");
   assert.equal(agentMap.body.installable_skill.name, "git-top-project-selection");
   assert.ok(agentMap.body.surfaces.some((surface) => surface.concept === "Recommendations" && surface.output_fields.includes("recommendations[].adoption_plan")));
@@ -1188,6 +1195,9 @@ async function testOpenApiDocument() {
   assert.ok(openapi.body.components.schemas.Metadata.properties.warnings, "OpenAPI Metadata should document warnings");
   assert.ok(openapi.body.components.schemas.ErrorResponse.properties.code, "OpenAPI should include a machine-readable error code field");
   assert.ok(openapi.body.components.schemas.ProjectCard.properties.quality_signal_confidence, "ProjectCard should document quality_signal_confidence");
+  assert.equal(openapi.body.components.schemas.ProjectCard.properties.verification.$ref, "#/components/schemas/VerificationPackage");
+  assert.ok(openapi.body.components.schemas.VerificationSignal, "OpenAPI should document verification signals");
+  assert.ok(openapi.body.components.schemas.VerificationPackage, "OpenAPI should document verification packages");
   assert.ok(openapi.body.components.schemas.RecommendationResponse.properties.recommendations, "RecommendationResponse should document recommendations");
   assert.ok(openapi.body.components.schemas.TrustGateResponse.properties.required_for_high_confidence, "TrustGateResponse should document high-confidence requirements");
   assert.ok(openapi.body.components.schemas.QualityReportResponse.properties.data_trust_score, "QualityReportResponse should separate data_trust_score from release_score");
@@ -1200,8 +1210,11 @@ async function testOpenApiDocument() {
   assert.ok(openapi.body.components.schemas.AlternativesResponse.properties.evidence, "AlternativesResponse should document normalized evidence");
   assert.ok(openapi.body.components.schemas.AlternativeMatch.allOf[1].properties.evidence, "AlternativeMatch should document normalized evidence");
   assert.ok(openapi.body.components.schemas.GraphResponse.properties.relationship_groups, "GraphResponse should document relationship groups");
+  assert.ok(openapi.body.components.schemas.GraphResponse.properties.migration_paths, "GraphResponse should document migration paths");
+  assert.ok(openapi.body.components.schemas.MigrationPath, "OpenAPI should document migration paths");
   assert.ok(openapi.body.components.schemas.GraphResponse.properties.evidence, "GraphResponse should document normalized evidence");
   assert.ok(openapi.body.components.schemas.ScoreResponse.properties.score_confidence, "ScoreResponse should document score confidence");
+  assert.equal(openapi.body.components.schemas.ScoreResponse.properties.verification.$ref, "#/components/schemas/VerificationPackage");
   assert.ok(openapi.body.components.schemas.AtlasResponse.properties.ecosystems, "AtlasResponse should document ecosystem lists");
   assert.ok(openapi.body.components.schemas.AgentMapResponse.properties.trust_policy, "AgentMapResponse should document trust_policy");
   assert.ok(openapi.body.components.schemas.GrpResponse.properties.metadata, "GrpResponse should document reasoning metadata");

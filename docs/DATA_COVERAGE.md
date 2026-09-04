@@ -1,6 +1,6 @@
 # Git.Top Data Coverage
 
-Generated at: 2026-08-01T01:34:17.232Z
+Generated at: 2026-09-04T11:04:17.552Z
 
 This report summarizes the curated seed repository list. It is a heuristic coverage report, not a replacement for live GitHub sync or generated Agent Card classification.
 

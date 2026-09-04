@@ -61,7 +61,7 @@ The report groups non-operator events by the bounded Analytics Engine dimensions
 
 The report deliberately separates observed operational calls from adoption evidence. `adoption_signal.status` and the 30-day learning targets use campaign-attributed initialization, first-value, and workflow counts. Anonymous or otherwise unattributed calls remain visible for success-rate, capacity, and latency review, but they are not labeled as users, organic adoption, or target progress.
 
-The scheduled `.github/workflows/adoption-report.yml` workflow runs this report every Monday, validates the distribution and real-client compatibility contracts first, writes the Markdown view to the GitHub Actions Job Summary, and retains the aggregate JSON artifact for 30 days. It requires:
+The scheduled `.github/workflows/adoption-report.yml` workflow runs this report daily, validates the distribution and real-client compatibility contracts first, writes the Markdown view to the GitHub Actions Job Summary, and retains the aggregate JSON artifact for 30 days. It requires:
 
 - `CLOUDFLARE_ACCOUNT_ID` as a GitHub Actions secret;
 - `CLOUDFLARE_API_TOKEN` as a GitHub Actions secret using a dedicated Cloudflare token with Account Analytics read access for the Git.Top account.

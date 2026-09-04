@@ -1,4 +1,4 @@
-import { toProjectKnowledgeView } from "./project-view";
+import { toProjectKnowledgeView, type ProjectVerification } from "./project-view";
 import type { Alternative, ProjectKnowledge } from "./types";
 
 export interface AlternativesUpdate {
@@ -56,6 +56,7 @@ export interface AlternativesDecision {
     caveats: string[];
     confidenceReason: string;
     lastVerifiedAt: string | null;
+    verification: ProjectVerification;
   };
   caveats: string[];
   confidenceReason: string;
@@ -199,7 +200,8 @@ export function buildAlternativesDecision(project: ProjectKnowledge, matches: Al
       sourceFields: [...source.sourceFields, "alternative.match_signals", "alternative.similarity_score", "alternative.replacement_type"],
       caveats: alternativesCaveats(matches),
       confidenceReason: alternativesConfidenceReason(matches),
-      lastVerifiedAt: source.lastVerifiedAt
+      lastVerifiedAt: source.lastVerifiedAt,
+      verification: source.verification
     },
     caveats: alternativesCaveats(matches),
     confidenceReason: alternativesConfidenceReason(matches),

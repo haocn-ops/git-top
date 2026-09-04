@@ -20,6 +20,7 @@ export function projectProfileView(project: ProjectKnowledge, profile: ProjectRe
       language: view.language,
       license: view.license,
       score: view.score,
+      verification: view.verification,
       last_verified_at: view.lastVerifiedAt
     };
   }
@@ -29,6 +30,7 @@ export function projectProfileView(project: ProjectKnowledge, profile: ProjectRe
       classification: view.classification,
       quality_signals: view.qualitySignals,
       quality_signal_confidence: view.qualitySignalConfidence,
+      verification: view.verification,
       evidence: view.evidence,
       caveats: view.caveats,
       confidence_reason: view.confidenceReason,

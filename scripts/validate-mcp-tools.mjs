@@ -313,6 +313,9 @@ async function testToolCalls() {
   assert.ok(typeof quality.result.git_top_score === "number");
   assert.ok(typeof quality.result.quality_score === "number");
   assert.ok(typeof quality.result.agent_score === "number");
+  assert.equal(quality.result.verification.schema_version, "git-top.verification.v1");
+  assert.equal(quality.result.verification.signals.install.status, "not_run");
+  assert.equal(quality.result.verification.signals.security.status, "not_run");
   assert.ok(quality.result.git_top_score_breakdown && typeof quality.result.git_top_score_breakdown === "object");
   assert.ok(quality.result.score_explanation);
   assert.equal(quality.result.score_explanation.project.repo, "cloudflare/agents");

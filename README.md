@@ -73,6 +73,7 @@ The project intentionally does not ship a separate Next.js app. Keeping Worker-r
 - [Agent client compatibility](./docs/AGENT_CLIENT_COMPATIBILITY.md)
 - [Agent distribution package](./docs/AGENT_DISTRIBUTION_PACKAGE.md)
 - [Agent-native assessment and optimization plan](./docs/AGENT_NATIVE_ASSESSMENT_AND_OPTIMIZATION_PLAN.md)
+- [Competitive analysis and 90-day optimization plan 2026-09-02](./docs/COMPETITIVE_ANALYSIS_AND_90_DAY_OPTIMIZATION_PLAN_2026-09-02.md)
 - [Agent function test and improvement plan 2026-07-30](./docs/AGENT_FUNCTION_TEST_AND_IMPROVEMENT_PLAN_2026-07-30.md)
 - [Production freshness optimization plan 2026-07-14](./docs/PRODUCTION_FRESHNESS_OPTIMIZATION_PLAN_2026-07-14.md)
 - [Site assessment and improvement plan 2026-07-12](./docs/SITE_ASSESSMENT_AND_IMPROVEMENT_PLAN_2026-07-12.md)

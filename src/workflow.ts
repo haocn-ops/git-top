@@ -51,6 +51,7 @@ export function buildAgentWorkflow(projects: ProjectKnowledge[], input: AgentWor
       score: item.score,
       confidence: item.confidence,
       decision_summary: item.decision_summary,
+      verification: item.verification,
       next_actions: item.next_actions
     })),
     trend_context: {
@@ -89,8 +90,8 @@ export function buildAgentWorkflow(projects: ProjectKnowledge[], input: AgentWor
     },
     trust_policy: {
       production_check: "/api/health?require_d1=true",
-      disclose_when: ["metadata.source=seed", "sync.health is degraded", "recommendation confidence is low", "score_confidence.level is low"],
-      cite_fields: ["metadata.source", "metadata.reason", "classification.*.confidence", "quality_signal_confidence", "recommendations[].confidence", "score_confidence.level"]
+      disclose_when: ["metadata.source=seed", "sync.health is degraded", "recommendation confidence is low", "score_confidence.level is low", "verification.overall_status=partial or unverified", "verification.signals.*=not_run or unknown"],
+      cite_fields: ["metadata.source", "metadata.reason", "classification.*.confidence", "quality_signal_confidence", "recommendations[].confidence", "recommendations[].verification", "score_confidence.level"]
     }
   };
 }

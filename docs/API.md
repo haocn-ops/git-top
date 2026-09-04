@@ -16,7 +16,7 @@ https://git.top
 
 For a task-oriented walkthrough, start with [Agent Quickstart](./AGENT_QUICKSTART.md). For copyable TypeScript and Python client patterns, see [SDK-Oriented Examples](./SDK_EXAMPLES.md).
 
-For the product assessment and agent-native improvement roadmap, see [Agent-Native Assessment and Optimization Plan](./AGENT_NATIVE_ASSESSMENT_AND_OPTIMIZATION_PLAN.md). Coding agents that modify this repository should start with [../AGENTS.md](../AGENTS.md).
+For the product assessment and agent-native improvement roadmap, see [Agent-Native Assessment and Optimization Plan](./AGENT_NATIVE_ASSESSMENT_AND_OPTIMIZATION_PLAN.md). The current competitive baseline and 90-day implementation record are in [Competitive Analysis and 90-Day Optimization Plan](./COMPETITIVE_ANALYSIS_AND_90_DAY_OPTIMIZATION_PLAN_2026-09-02.md). Coding agents that modify this repository should start with [../AGENTS.md](../AGENTS.md).
 
 ## Agent Contract Rules
 
@@ -41,6 +41,21 @@ Project, recommendation, score, alternatives, graph, and GRP responses expose no
 - `confidence_reason`: a short explanation of why the response is high, medium, low, or review-worthy.
 - `source_fields`: the source record fields used to build the response.
 - `last_verified_at`: the best available sync or metric timestamp.
+
+### Verification contract
+
+Project, recommendation, alternatives, score, graph, and GRP responses expose a `verification` package (or `evidence.verification`) with seven signals: `activity`, `license`, `documentation`, `runtime`, `install`, `security`, and `mcp`.
+
+Each signal contains `status`, `source`, and `evidence`:
+
+- `observed`: directly present in indexed GitHub metadata.
+- `inferred`: derived by a Git.Top classification or deployment heuristic; it is not an independent runtime test.
+- `verified`: reserved for a completed Git.Top probe with reproducible evidence.
+- `not_run`: applicable, but no independent install, security, or MCP probe has run.
+- `not_applicable`: the signal does not apply to the project.
+- `unknown`: required input is missing or inconclusive.
+
+Treat `not_run` and `inferred` as uncertainty. Do not describe them as installation, security, runtime, or MCP compatibility proof. Use `verification.coverage` and `verification.next_steps` to decide which checks to run before adoption. `overall_status: complete` is only appropriate when all applicable signals have sufficient evidence; the current corpus intentionally reports install, security, and MCP probes as `not_run` until those probes are enabled.
 
 ## OpenAPI Examples
 
@@ -528,6 +543,8 @@ curl -X POST "http://localhost:8787/api/graph" \
 ```
 
 Use graph responses when you need a project relationship model. Focused responses include `summary`, `graph_stats`, `next_actions`, `relationship_groups`, `nodes`, and `edges` across alternatives, related projects, dependencies, deployment targets, and use cases. They also include normalized `evidence`, `caveats`, `confidence_reason`, `source_fields`, and `last_verified_at` fields so agents can cite graph grounding and disclose weak relationship coverage.
+
+Focused graph responses also include `migration_paths`. Each path contains `from`, `to`, `compatibility`, `estimated_cost`, `shared_signals`, `gaps`, `validation_steps`, and `evidence`. These are heuristic decision aids derived from indexed category, deployment, use-case, dependency, language, and license signals; they are not drop-in compatibility or production-readiness guarantees. Run the listed validation steps, especially when `compatibility` or `estimated_cost` is `unknown`, or when `gaps` include deployment, language, project-kind, or license changes.
 
 Focused graph requests accept either `repo=owner/repo`, `/api/graph/:owner/:repo`, or `/api/graph/:project` with a Git.Top alias. Alias responses include `resolved_from`.
 

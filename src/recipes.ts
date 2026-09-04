@@ -42,10 +42,10 @@ export function buildAgentRecipes(): AgentRecipes {
             'curl "https://git.top/api/workflow?intent=choose%20a%20Cloudflare-ready%20agent%20framework&deployment=cloudflare&category=agent_framework&cloudflare_ready=true&limit=5&require_d1=true"',
             ["recommended_sequence", "shortlist", "trust_policy"]
           ),
-          step("Inspect top project", "GET", "/api/project/cloudflare/agents", "curl https://git.top/api/project/cloudflare/agents?require_d1=true", ["classification", "quality_signal_confidence", "related"]),
+          step("Inspect top project", "GET", "/api/project/cloudflare/agents", "curl https://git.top/api/project/cloudflare/agents?require_d1=true", ["classification", "quality_signal_confidence", "verification", "related"]),
           step("Compare likely candidates", "GET", "/api/compare", 'curl "https://git.top/api/compare?repos=cloudflare/agents,langchain-ai/langchain&deployment=cloudflare&require_d1=true"', ["decision_matrix", "winner", "reasoning"])
         ],
-        trustChecks: ["metadata.source=d1", "classification.cloudflare_ready.evidence", "recommendations[].confidence", "quality_signal_confidence"]
+        trustChecks: ["metadata.source=d1", "classification.cloudflare_ready.evidence", "recommendations[].confidence", "recommendations[].verification", "quality_signal_confidence"]
       },
       {
         id: "find-project-alternatives",
@@ -54,10 +54,10 @@ export function buildAgentRecipes(): AgentRecipes {
         outcome: "Return direct substitutes and adjacent options with replacement risk and next comparison links.",
         steps: [
           step("Resolve project", "GET", "/api/project/:project", "curl https://git.top/api/project/claude-code?require_d1=true", ["repo", "resolved_from", "metadata.source"]),
-          step("Fetch alternatives", "GET", "/api/alternatives/:project", "curl https://git.top/api/alternatives/claude-code?limit=8&require_d1=true", ["alternative_matches", "replacement_risk", "comparison_links"]),
+          step("Fetch alternatives", "GET", "/api/alternatives/:project", "curl https://git.top/api/alternatives/claude-code?limit=8&require_d1=true", ["alternative_matches", "alternative_matches[].verification", "replacement_risk", "comparison_links"]),
           step("Compare shortlist", "GET", "/api/compare", 'curl "https://git.top/api/compare?repos=anthropics/claude-code,sst/opencode&deployment=local&require_d1=true"', ["decision_matrix", "tradeoffs", "winner"])
         ],
-        trustChecks: ["alternative_matches[].similarity_score", "alternative_matches[].match_signals", "replacement_risk", "metadata.source"]
+        trustChecks: ["alternative_matches[].similarity_score", "alternative_matches[].match_signals", "alternative_matches[].verification.signals.*", "replacement_risk", "metadata.source"]
       },
       {
         id: "compare-shortlist",
@@ -66,10 +66,10 @@ export function buildAgentRecipes(): AgentRecipes {
         outcome: "Return a decision matrix and next actions instead of a star-only ranking.",
         steps: [
           step("Fetch comparison", "GET", "/api/compare", 'curl "https://git.top/api/compare?repos=cloudflare/agents,langchain-ai/langchain,run-llama/llama_index&deployment=cloudflare&require_d1=true"', ["summary", "decision_matrix", "winner", "reasoning"]),
-          step("Explain score", "GET", "/api/score/:project", "curl https://git.top/api/score/cloudflare/agents?require_d1=true", ["dimensions", "score_confidence", "risk_flags"]),
-          step("Inspect graph context", "GET", "/api/graph/:project", "curl https://git.top/api/graph/cloudflare/agents?limit=18&require_d1=true", ["relationship_groups", "graph_stats", "next_actions"])
+          step("Explain score", "GET", "/api/score/:project", "curl https://git.top/api/score/cloudflare/agents?require_d1=true", ["dimensions", "score_confidence", "verification", "risk_flags"]),
+          step("Inspect graph context", "GET", "/api/graph/:project", "curl https://git.top/api/graph/cloudflare/agents?limit=18&require_d1=true", ["relationship_groups", "migration_paths", "graph_stats", "next_actions"])
         ],
-        trustChecks: ["context.deployment", "decision_matrix[].tradeoffs", "score_confidence.level", "relationship_groups"]
+        trustChecks: ["context.deployment", "decision_matrix[].tradeoffs", "score_confidence.level", "verification.signals.*", "relationship_groups"]
       },
       {
         id: "inspect-project-graph",
@@ -77,11 +77,11 @@ export function buildAgentRecipes(): AgentRecipes {
         useCase: "A user wants to understand a project's alternatives, dependencies, related projects, and deployment targets.",
         outcome: "Return the graph summary, grouped relationships, and follow-up links.",
         steps: [
-          step("Fetch graph", "GET", "/api/graph/:project", "curl https://git.top/api/graph/browser-use/browser-use?limit=24&require_d1=true", ["summary", "graph_stats", "relationship_groups", "nodes", "edges"]),
+          step("Fetch graph", "GET", "/api/graph/:project", "curl https://git.top/api/graph/browser-use/browser-use?limit=24&require_d1=true", ["summary", "graph_stats", "relationship_groups", "migration_paths", "nodes", "edges", "evidence"]),
           step("Open human page", "GET", "/graph/:project", "curl https://git.top/graph/browser-use/browser-use", ["Project overview", "relationship legend", "exploration paths"]),
           step("Fetch alternatives", "GET", "/api/alternatives/:project", "curl https://git.top/api/alternatives/browser-use/browser-use?limit=6&require_d1=true", ["fit_summary", "adoption_notes", "replacement_risk"])
         ],
-        trustChecks: ["graph_stats.relationship_counts", "relationship_groups.dependencies", "metadata.source"]
+        trustChecks: ["graph_stats.relationship_counts", "relationship_groups.dependencies", "migration_paths[].validation_steps", "evidence.verification", "metadata.source"]
       },
       {
         id: "explore-ecosystem",
@@ -127,10 +127,10 @@ export function buildAgentRecipes(): AgentRecipes {
         outcome: "Return graph-grounded paths or stacks, then validate candidate projects through normal APIs.",
         steps: [
           step("Run GRP", "POST", "/api/grp/query", 'curl -X POST "https://git.top/api/grp/query?require_d1=true" -H "content-type: application/json" -d \'{"goal":"compose an autonomous coding stack with MCP tools","mode":"compose","constraints":{"agent_ready":true}}\'', ["solution_paths", "recommended_stack", "nodes", "metadata.data_source"]),
-          step("Inspect candidate", "GET", "/api/project/:project", "curl https://git.top/api/project/cloudflare/agents?require_d1=true", ["classification", "related", "quality_signal_confidence"]),
+          step("Inspect candidate", "GET", "/api/project/:project", "curl https://git.top/api/project/cloudflare/agents?require_d1=true", ["classification", "related", "quality_signal_confidence", "verification"]),
           step("Compare final stack candidates", "GET", "/api/compare", 'curl "https://git.top/api/compare?repos=cloudflare/agents,github/github-mcp-server&require_d1=true"', ["decision_matrix", "next_actions"])
         ],
-        trustChecks: ["metadata.data_source", "nodes[].repo", "classification evidence", "comparison tradeoffs"]
+        trustChecks: ["metadata.data_source", "nodes[].repo", "classification evidence", "verification.signals.*", "comparison tradeoffs"]
       }
     ]
   };

@@ -1,6 +1,6 @@
 # Git.Top Eval Fixture Health
 
-Generated at: 2026-08-01T01:34:20.224Z
+Generated at: 2026-09-04T11:04:20.301Z
 
 This report validates the generated evaluation fixture corpus before ranking, classification, or fixture-structure changes.
 

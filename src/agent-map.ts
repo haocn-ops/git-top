@@ -51,8 +51,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/projects/:owner/:repo",
     rest: ["GET /api/project/:owner/:repo", "GET /api/project/:project", "POST /api/project", "GET /api/projects", "POST /api/projects"],
     mcpTools: ["get_project", "get_project_card", "get_projects_batch"],
-    outputFields: ["project", "knowledge", "related", "score", "quality_signal_confidence", "evidence", "caveats", "confidence_reason", "source_fields", "last_verified_at"],
-    trustFields: ["metadata.source", "metadata.reason", "classification.*.confidence", "quality_signal_confidence", "evidence.source_fields", "caveats"],
+    outputFields: ["project", "knowledge", "related", "score", "quality_signal_confidence", "verification", "evidence", "caveats", "confidence_reason", "source_fields", "last_verified_at"],
+    trustFields: ["metadata.source", "metadata.reason", "classification.*.confidence", "quality_signal_confidence", "verification.overall_status", "verification.signals.*", "verification.next_steps", "evidence.source_fields", "caveats"],
     recommendedUse: "Fetch one repository before making a recommendation or citing project facts."
   },
   {
@@ -78,8 +78,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/recommend",
     rest: ["GET /api/recommend", "POST /api/recommend"],
     mcpTools: ["recommend_project"],
-    outputFields: ["recommendations", "recommendations[].decision_summary", "recommendations[].fit_profile", "recommendations[].adoption_plan", "recommendations[].risk_flags", "recommendations[].ranking_signals", "recommendations[].matched_constraints", "recommendations[].evidence", "recommendations[].caveats", "recommendations[].confidence_reason", "recommendations[].next_actions"],
-    trustFields: ["metadata.source", "recommendations[].confidence", "recommendations[].confidence_reason", "recommendations[].unmatched_constraints", "recommendations[].risk_flags", "recommendations[].evidence.source_fields"],
+    outputFields: ["recommendations", "recommendations[].decision_summary", "recommendations[].fit_profile", "recommendations[].adoption_plan", "recommendations[].risk_flags", "recommendations[].ranking_signals", "recommendations[].matched_constraints", "recommendations[].verification", "recommendations[].evidence", "recommendations[].caveats", "recommendations[].confidence_reason", "recommendations[].next_actions"],
+    trustFields: ["metadata.source", "recommendations[].confidence", "recommendations[].confidence_reason", "recommendations[].unmatched_constraints", "recommendations[].risk_flags", "recommendations[].verification.overall_status", "recommendations[].verification.signals.*", "recommendations[].evidence.source_fields"],
     recommendedUse: "Choose candidates from use case, deployment, category, license, language, and Cloudflare-readiness constraints."
   },
   {
@@ -87,8 +87,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/workflow",
     rest: ["GET /api/workflow", "POST /api/workflow"],
     mcpTools: ["get_agent_workflow"],
-    outputFields: ["summary", "recommended_sequence", "shortlist", "trend_context", "agent_map", "trust_policy"],
-    trustFields: ["metadata.source", "shortlist[].confidence", "trust_policy.disclose_when", "trend_context.stats.project_count"],
+    outputFields: ["summary", "recommended_sequence", "shortlist", "shortlist[].verification", "trend_context", "agent_map", "trust_policy"],
+    trustFields: ["metadata.source", "shortlist[].confidence", "shortlist[].verification.overall_status", "shortlist[].verification.signals.*", "trust_policy.disclose_when", "trend_context.stats.project_count"],
     recommendedUse: "Start here when an agent needs a guided path from trend context to shortlist, graph, alternatives, score, compare, and trust checks."
   },
   {
@@ -132,8 +132,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/alternatives/:project",
     rest: ["GET /api/alternatives/:project", "POST /api/alternatives"],
     mcpTools: ["get_alternatives", "find_alternatives"],
-    outputFields: ["summary", "stats", "alternative_matches", "alternative_matches[].fit_summary", "alternative_matches[].adoption_notes", "alternative_matches[].replacement_risk", "evidence", "caveats", "confidence_reason", "comparison_links", "next_actions"],
-    trustFields: ["metadata.source", "evidence.source_fields", "caveats", "alternative_matches[].similarity_score", "alternative_matches[].match_signals", "alternative_matches[].evidence.source_fields", "alternative_matches[].replacement_risk"],
+    outputFields: ["summary", "stats", "alternative_matches", "alternative_matches[].fit_summary", "alternative_matches[].adoption_notes", "alternative_matches[].replacement_risk", "alternative_matches[].verification", "evidence", "caveats", "confidence_reason", "comparison_links", "next_actions"],
+    trustFields: ["metadata.source", "evidence.source_fields", "evidence.verification", "caveats", "alternative_matches[].similarity_score", "alternative_matches[].match_signals", "alternative_matches[].verification.signals.*", "alternative_matches[].evidence.source_fields", "alternative_matches[].replacement_risk"],
     recommendedUse: "Find replacement candidates and move into compare, graph, score, or recommendation flows."
   },
   {
@@ -141,8 +141,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/graph/:project",
     rest: ["GET /api/graph/:project", "GET /api/graph?repo=:project", "POST /api/graph"],
     mcpTools: ["get_project_graph"],
-    outputFields: ["summary", "graph_stats", "relationship_groups", "nodes", "edges", "evidence", "caveats", "confidence_reason", "next_actions"],
-    trustFields: ["metadata.source", "evidence.source_fields", "caveats", "graph_stats.relationship_counts", "relationship_groups"],
+    outputFields: ["summary", "graph_stats", "relationship_groups", "migration_paths", "nodes", "edges", "evidence", "caveats", "confidence_reason", "next_actions"],
+    trustFields: ["metadata.source", "evidence.source_fields", "evidence.verification.overall_status", "evidence.verification.signals.*", "caveats", "graph_stats.relationship_counts", "relationship_groups", "migration_paths[].compatibility", "migration_paths[].estimated_cost", "migration_paths[].gaps", "migration_paths[].validation_steps"],
     recommendedUse: "Inspect related projects, alternatives, dependencies, deployment targets, and use cases as first-class graph edges."
   },
   {
@@ -159,8 +159,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/score/:project",
     rest: ["GET /api/score/:project", "POST /api/score"],
     mcpTools: ["get_quality_score"],
-    outputFields: ["git_top_score", "dimensions", "strongest_dimension", "weakest_dimension", "adoption_guidance", "risk_flags", "score_confidence", "evidence", "caveats", "confidence_reason"],
-    trustFields: ["metadata.source", "evidence", "evidence.source_fields", "related_scores", "score_confidence.level", "caveats"],
+    outputFields: ["git_top_score", "dimensions", "strongest_dimension", "weakest_dimension", "adoption_guidance", "risk_flags", "score_confidence", "verification", "evidence", "caveats", "confidence_reason"],
+    trustFields: ["metadata.source", "verification.overall_status", "verification.signals.*", "evidence", "evidence.source_fields", "evidence.verification", "related_scores", "score_confidence.level", "caveats"],
     recommendedUse: "Explain why a project scores well or poorly across community, maintenance, documentation, stability, adoption, and agent readability."
   },
   {
@@ -195,8 +195,8 @@ export const agentSurfaceMap: AgentSurfaceMapEntry[] = [
     humanPage: "/integrations",
     rest: ["POST /api/grp/query"],
     mcpTools: ["git_top_grp_query"],
-    outputFields: ["profile", "solution_paths", "recommended_stack", "nodes", "edges", "explanation", "evidence", "caveats", "confidence_reason", "metadata.returned_counts", "metadata.full_counts"],
-    trustFields: ["metadata.data_source", "metadata.response_profile", "metadata.truncated", "evidence.source_fields", "caveats", "source_fields"],
+    outputFields: ["profile", "solution_paths", "recommended_stack", "nodes", "edges", "explanation", "evidence", "evidence.verification", "caveats", "confidence_reason", "metadata.returned_counts", "metadata.full_counts"],
+    trustFields: ["metadata.data_source", "metadata.response_profile", "metadata.truncated", "evidence.source_fields", "evidence.verification", "caveats", "source_fields"],
     recommendedUse: "Plan, compose, compare, or find project sets from a higher-level goal. MCP defaults to a bounded compact response; request profile=full only when the complete graph is required."
   },
   {
@@ -241,7 +241,7 @@ export const agentCoreSurfaces: AgentCoreSurface[] = [
     rest: ["GET /api/search", "GET /api/project/:owner/:repo", "GET /api/alternatives/:project", "GET /api/compare", "GET /api/graph?repo=:project", "GET /api/score/:project"],
     mcpTools: ["search_projects", "get_project", "get_alternatives", "compare_projects", "get_project_graph", "get_quality_score"],
     inspect: ["projects[].repo", "page.next_cursor", "page.snapshot_id", "knowledge", "related", "alternative_matches", "decision_matrix", "graph_stats", "git_top_score"],
-    trustFields: ["metadata.source", "metadata.truncated", "metadata.candidate_retrieval", "quality_signal_confidence", "classification.*.confidence"],
+    trustFields: ["metadata.source", "metadata.truncated", "metadata.candidate_retrieval", "quality_signal_confidence", "classification.*.confidence", "verification.overall_status", "verification.signals.*", "evidence.verification"],
     nextUse: "Use this after trust and discovery when you need the actual project answer."
   }
 ];
@@ -271,7 +271,7 @@ export const agentShortPath: AgentPathSurface[] = [
     rest: ["GET /api/search", "GET /api/project/:owner/:repo", "GET /api/recommend", "GET /api/compare"],
     mcpTools: ["search_projects", "get_project", "recommend_project", "compare_projects"],
     inspect: ["projects[].repo", "knowledge", "recommendations", "decision_matrix"],
-    trustFields: ["metadata.source", "metadata.truncated", "metadata.candidate_retrieval", "quality_signal_confidence", "classification.*.confidence"],
+    trustFields: ["metadata.source", "metadata.truncated", "metadata.candidate_retrieval", "quality_signal_confidence", "classification.*.confidence", "verification.overall_status", "verification.signals.*", "evidence.verification"],
     useWhen: "Use this once trust and discovery are settled and you need the actual answer."
   }
 ];
@@ -342,14 +342,14 @@ export function buildAgentMap() {
       "Use /api/workflow or MCP get_agent_workflow when you need an end-to-end project selection path.",
       "Use /api/quality or MCP get_quality_report when you need release score, corpus trust, coverage, and review risk before citing a recommendation.",
       "Fetch project, graph, alternatives, score, and compare data before making a final recommendation.",
-      "Cite metadata.source, metadata.snapshot_id, classification evidence, quality_signal_confidence, and recommendation confidence."
+      "Cite metadata.source, metadata.snapshot_id, classification evidence, quality_signal_confidence, verification signals, and recommendation confidence."
     ],
     surfaces: agentSurfaceMap,
     trust_policy: {
       high_confidence_source: "metadata.source=d1",
       fallback_source: "metadata.source=seed",
       snapshot_consistency: "Use metadata.snapshot_id to detect corpus changes across multi-step decisions.",
-      disclose_when: ["metadata.source=seed", "sync.health is degraded", "classification confidence is low", "quality_signal_confidence is partial or unknown"],
+      disclose_when: ["metadata.source=seed", "sync.health is degraded", "classification confidence is low", "quality_signal_confidence is partial or unknown", "verification.overall_status=partial or unverified", "verification.signals.*=not_run or unknown"],
       strict_mode: "Use require_d1=true on REST requests or require_d1 in MCP tool arguments to fail closed when D1 is unavailable."
     }
   };

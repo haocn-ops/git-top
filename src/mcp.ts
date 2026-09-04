@@ -270,7 +270,7 @@ const tools = [
   },
   {
     name: "get_quality_score",
-    description: "Return quality score, agent score, and underlying quality signals for a project.",
+    description: "Return quality score, agent score, underlying quality signals, and verification coverage for a project.",
     inputSchema: {
       type: "object",
       properties: {
@@ -1214,6 +1214,7 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
       score_explanation: scoreExplanation,
       quality_score: view.qualityScore,
       agent_score: view.agentScore,
+      verification: view.verification,
       quality_signals: view.qualitySignals,
       agent_score_breakdown: view.agentScoreBreakdown,
       score_page: `https://git.top/score/${view.repo}`,

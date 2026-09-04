@@ -178,6 +178,8 @@ test("source-bearing MCP paths preserve attribution when clients drop query para
   assert.equal(campaignSourceFromRequest(new Request(`${endpointUrl}?source=query-source`, {
     headers: { "x-git-top-source": "operator-check" }
   })), "operator-check");
+  assert.equal(campaignSourceFromRequest(new Request("https://git.top/connect?utm_source=smithery")), "smithery");
+  assert.equal(campaignSourceFromRequest(new Request("https://git.top/connect?utm_campaign=launch")), "launch");
 });
 
 test("verification probes are bounded and tagged as operator traffic", async () => {
@@ -525,7 +527,7 @@ test("adoption report options keep known operator traffic excluded by default", 
 test("scheduled adoption report fails closed on missing credentials or truncated data", async () => {
   const workflow = await readFile(new URL("../.github/workflows/adoption-report.yml", import.meta.url), "utf8");
   const packageManifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
-  assert.match(workflow, /cron: "40 2 \* \* 1"/);
+  assert.match(workflow, /cron: "40 2 \* \* \*"/);
   assert.match(workflow, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(workflow, /--summary-output "\$GITHUB_STEP_SUMMARY" --fail-on-truncated/);

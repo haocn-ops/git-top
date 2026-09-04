@@ -1,11 +1,11 @@
-import { normalizeCampaignSource, recordAdoptionEvent } from "./adoption-analytics";
+import { campaignSourceFromRequest, normalizeCampaignSource, recordAdoptionEvent } from "./adoption-analytics";
 import type { Env } from "./types";
 
 const endpoint = "https://git.top/mcp/core";
 const verificationPrompt = "Use Git.Top to recommend three open-source browser-agent projects for Docker, then cite the data source and one caveat for each.";
 
 export function renderConnectPage(request?: Request): Response {
-  const campaignSource = request ? normalizeCampaignSource(new URL(request.url).searchParams.get("source")) : undefined;
+  const campaignSource = request ? campaignSourceFromRequest(request) : undefined;
   return new Response(renderHtml(attributedEndpoint(campaignSource)), {
     headers: {
       "content-type": "text/html; charset=utf-8",
@@ -20,7 +20,7 @@ export function renderConnectEvent(request: Request, env: Env): Response {
   if (!client || !["codex", "claude", "generic", "other"].includes(client)) {
     return new Response(null, { status: 400, headers: { "cache-control": "no-store" } });
   }
-  recordConnectEvent(env, client === "generic" ? "other" : client, normalizeCampaignSource(url.searchParams.get("source")));
+  recordConnectEvent(env, client === "generic" ? "other" : client, campaignSourceFromRequest(request));
   return new Response(null, { status: 204, headers: { "cache-control": "no-store" } });
 }
 

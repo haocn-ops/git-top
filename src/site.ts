@@ -676,7 +676,7 @@ export function renderAgentSkills(): Response {
             { type: "rest", method: "GET", url: "https://git.top/api/search?q={query}&limit=5" },
             { type: "mcp_tool", endpoint: "https://git.top/mcp", name: "search_projects" }
           ],
-          outputs: ["projects", "metadata", "classification", "quality_signal_confidence"]
+          outputs: ["projects", "metadata", "classification", "quality_signal_confidence", "verification"]
         },
         {
           id: "recommend_project_stack",
@@ -686,7 +686,7 @@ export function renderAgentSkills(): Response {
             { type: "rest", method: "POST", url: "https://git.top/api/recommend" },
             { type: "mcp_tool", endpoint: "https://git.top/mcp", name: "recommend_project" }
           ],
-          outputs: ["recommendations", "decision_summary", "fit_profile", "adoption_plan", "risk_flags"]
+          outputs: ["recommendations", "decision_summary", "fit_profile", "adoption_plan", "risk_flags", "verification"]
         },
         {
           id: "compare_projects",
@@ -701,12 +701,12 @@ export function renderAgentSkills(): Response {
         {
           id: "inspect_project_graph",
           name: "Inspect a project graph",
-          description: "Retrieve focused graph relationships across alternatives, related projects, deployment targets, dependencies, and use cases.",
+          description: "Retrieve focused graph relationships and heuristic migration paths across alternatives, related projects, deployment targets, dependencies, and use cases.",
           entrypoints: [
             { type: "rest", method: "POST", url: "https://git.top/api/graph" },
             { type: "mcp_tool", endpoint: "https://git.top/mcp", name: "get_project_graph" }
           ],
-          outputs: ["summary", "graph_stats", "relationship_groups", "nodes", "edges"]
+          outputs: ["summary", "graph_stats", "relationship_groups", "migration_paths", "nodes", "edges", "evidence"]
         },
         {
           id: "check_trust_and_quality",
@@ -795,6 +795,7 @@ export function renderLlmsTxt(): Response {
       "- Check /benchmark or /api/benchmark for public eval health, explanation coverage, data trust, review queue size, and known limitations.",
       "- Check /coverage when the question depends on corpus breadth or category representation.",
       "- Inspect classification evidence and quality_signal_confidence before citing a score.",
+      "- Inspect verification.overall_status and verification.signals.*; not_run and inferred are uncertainty, not runtime or security proof.",
       "- Use /api/projects for snapshot-consistent batch reads and /api/changes for incremental cache updates and deletion tombstones.",
       "- Continue search, trending, and category lists with page.next_cursor; restart when the snapshot-bound cursor is stale.",
       "- Inspect search.query_interpretation when Git.Top normalizes a known typo or Chinese AI-domain term.",
@@ -869,7 +870,7 @@ export function renderLlmsFullTxt(): Response {
       "8. Compare final candidates with /api/compare or MCP compare_projects.",
       "9. Use /api/agent-map when an agent needs the human page, REST endpoint, MCP tool, output fields, and trust fields for a Git.Top concept.",
       "10. Use /api/projects or MCP get_projects_batch for snapshot-consistent cache hydration, then /api/changes or MCP get_project_changes for incremental updates and deletion tombstones.",
-      "11. Cite metadata, classification evidence, quality_signal_confidence, and freshness fields.",
+      "11. Cite metadata, classification evidence, quality_signal_confidence, verification signals, and freshness fields.",
       "12. Operators can use the protected classification override API for reviewed one-off corrections from /quality/review.",
       "",
       "## REST Endpoints",
@@ -979,7 +980,7 @@ export function renderLlmsFullTxt(): Response {
       "",
       "## Graph",
       "",
-      "Focused graph responses expose summary, graph_stats, next_actions, relationship_groups, nodes, and edges across alternatives, related projects, dependencies, deployment targets, and use cases.",
+      "Focused graph responses expose summary, graph_stats, next_actions, relationship_groups, migration_paths, nodes, and edges across alternatives, related projects, dependencies, deployment targets, and use cases. migration_paths are heuristic decision aids with gaps and validation_steps, not drop-in compatibility guarantees.",
       "",
       "## Alternatives Engine",
       "",
@@ -1007,6 +1008,8 @@ export function renderLlmsFullTxt(): Response {
       "- metrics.calculated_at",
       "- classification.category/deployment/difficulty/cloudflare_ready confidence and evidence",
       "- quality_signal_confidence for stars, commits, releases, contributors",
+      "- verification.overall_status and verification.signals.* (observed, inferred, verified, not_run, not_applicable, unknown)",
+      "- verification.next_steps before production adoption; not_run install, security, and MCP signals must remain disclosed",
       "",
       "## Public Discovery",
       "",

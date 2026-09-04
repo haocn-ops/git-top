@@ -101,7 +101,7 @@ export function buildAgentQuickstart(): AgentQuickstart {
         rest: "GET /api/project/:project",
         mcpTool: "get_project",
         command: "curl https://git.top/api/project/cloudflare/agents?require_d1=true",
-        inspect: ["summary.purpose", "summary.good_for", "summary.not_good_for", "quality_signal_confidence", "metadata.source"],
+        inspect: ["summary.purpose", "summary.good_for", "summary.not_good_for", "quality_signal_confidence", "verification.overall_status", "verification.signals.*", "metadata.source"],
         next: "Use summary for first-pass agent reasoning, then check classification evidence before saying a project is Cloudflare-ready or production-fit."
       },
       {
@@ -111,7 +111,7 @@ export function buildAgentQuickstart(): AgentQuickstart {
         rest: "GET /api/recommend",
         mcpTool: "recommend_project",
         command: 'curl "https://git.top/api/recommend?use_case=build%20a%20browser%20automation%20agent&deployment=docker&limit=5&require_d1=true"',
-        inspect: ["recommendations[].decision_summary", "fit_profile", "adoption_plan", "risk_flags", "confidence"],
+        inspect: ["recommendations[].decision_summary", "recommendations[].fit_profile", "recommendations[].adoption_plan", "recommendations[].risk_flags", "recommendations[].verification", "recommendations[].confidence"],
         next: "Present the top project, one alternative, caveats, and metadata source."
       },
       {
@@ -141,7 +141,7 @@ export function buildAgentQuickstart(): AgentQuickstart {
         rest: "POST /api/grp/query",
         mcpTool: "git_top_grp_query",
         command: 'curl -X POST "https://git.top/api/grp/query?require_d1=true" -H "content-type: application/json" -d \'{"goal":"build a Cloudflare-ready coding agent stack","mode":"plan","constraints":{"deploy":["cloudflare"],"agent_ready":true}}\'',
-        inspect: ["solution_paths", "recommended_stack", "nodes", "edges", "metadata.data_source"],
+        inspect: ["solution_paths", "recommended_stack", "nodes", "edges", "evidence.verification", "metadata.data_source"],
         next: "Use GRP output as a plan, then fetch project, graph, score, and compare details for the final answer."
       }
     ],
@@ -158,6 +158,8 @@ export function buildAgentQuickstart(): AgentQuickstart {
       "Disclose metadata.source=seed as fallback mode.",
       "Check classification evidence before claiming deployment fit.",
       "Check quality_signal_confidence before citing score-driven claims.",
+      "Check verification.overall_status and verification.signals.*; treat not_run and inferred as uncertainty.",
+      "Follow verification.next_steps before production adoption; install, security, and MCP probes are not_run until independently executed.",
       "Use /api/quality, /api/health, and /api/sync/status when corpus freshness or confidence matters.",
       "Read improvement_plan when risk_level is medium or high."
     ]

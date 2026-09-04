@@ -27,7 +27,7 @@ Use [`/distribution.json`](https://git.top/distribution.json) for canonical list
 For the fastest agent integration path, start with [Agent Quickstart](./AGENT_QUICKSTART.md). For REST and MCP client snippets in TypeScript and Python, see [SDK-Oriented Examples](./SDK_EXAMPLES.md). For expected MCP result shapes and strict-mode behavior, see [MCP Tool Behavior Examples](./MCP_TOOL_BEHAVIOR_EXAMPLES.md).
 For the generated tool-by-tool input, success, and error contract, see [MCP Conformance Matrix](./MCP_CONFORMANCE_MATRIX.md).
 
-For the agent-native product assessment and improvement roadmap, see [Agent-Native Assessment and Optimization Plan](./AGENT_NATIVE_ASSESSMENT_AND_OPTIMIZATION_PLAN.md).
+For the agent-native product assessment and improvement roadmap, see [Agent-Native Assessment and Optimization Plan](./AGENT_NATIVE_ASSESSMENT_AND_OPTIMIZATION_PLAN.md). The current competitive baseline and 90-day implementation record are in [Competitive Analysis and 90-Day Optimization Plan](./COMPETITIVE_ANALYSIS_AND_90_DAY_OPTIMIZATION_PLAN_2026-09-02.md).
 
 ## MCP Contract Rules
 
@@ -40,6 +40,8 @@ MCP clients should:
 - Pass `require_d1: true` when fallback seed data should fail closed.
 - Prefer `get_agent_workflow` for multi-step decisions and direct tools such as `search_projects`, `get_project`, `recommend_project`, and `compare_projects` for focused retrieval.
 - Use `get_projects_batch` for up to 20 snapshot-consistent project reads and `get_project_changes` to incrementally update caches and honor deletion tombstones.
+- Inspect `verification` (or `evidence.verification`) on project decisions. `observed` is indexed metadata, `inferred` is a Git.Top heuristic, `verified` requires a completed probe, `not_run` means an applicable probe has not executed, `not_applicable` is out of scope, and `unknown` means the evidence is inconclusive.
+- Treat `verification.next_steps` as required follow-up before production adoption. Never turn `not_run` install, security, or MCP signals into a compatibility or safety claim.
 
 When strict source mode fails, Git.Top returns a JSON-RPC error with code `-32003` and a message explaining that D1-backed knowledge is required. Treat that as a fail-closed result, not as an empty recommendation set.
 
@@ -222,6 +224,12 @@ curl -X POST http://localhost:8787/mcp \
 ```
 
 Use `get_public_benchmark` when an agent needs citable eval health, explanation coverage, data trust, review queue size, and known limitations before presenting Git.Top as a dependable external source.
+
+## Verification and Migration Evidence
+
+Project, recommendation, alternatives, score, graph, and GRP tools expose a structured `verification` package inside the result or its `evidence` object. Preserve `status`, `source`, `evidence`, `coverage`, and `next_steps` when passing the result between tools so the final answer retains its uncertainty boundary.
+
+`get_project_graph` also returns focused `migration_paths`. A path describes shared signals, indexed gaps, an estimated migration cost, and concrete validation steps. It is a heuristic planning aid, not a drop-in compatibility guarantee. Inspect `compatibility`, `estimated_cost`, and `gaps`, then run the validation steps before recommending a switch.
 
 ## Find Alternatives
 

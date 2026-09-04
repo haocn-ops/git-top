@@ -118,8 +118,8 @@ export const evaluationBenchmark = {
 
 export const explanationBenchmark = {
   generatedAt: "2026-07-04T02:51:39.580Z",
-  checks: 12,
-  passed: 12,
+  checks: 14,
+  passed: 14,
   failed: 0,
   sourceReport: "docs/EVAL_EXPLANATIONS.md"
 };

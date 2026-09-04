@@ -1,5 +1,5 @@
 import { generateAlternatives } from "./alternatives";
-import { calculateAgentScore, toProjectKnowledgeView } from "./project-view";
+import { calculateAgentScore, toProjectKnowledgeView, type ProjectVerification } from "./project-view";
 import { findRelatedProjectsFromList } from "./project-search";
 import type { ProjectKnowledge } from "./types";
 
@@ -20,6 +20,17 @@ export interface KnowledgeGraphEdge {
   kind: GraphEdgeKind;
   reason?: string;
   weight: number;
+}
+
+export interface MigrationPath {
+  from: string;
+  to: string;
+  compatibility: "high" | "medium" | "low" | "unknown";
+  estimatedCost: "low" | "medium" | "high" | "unknown";
+  sharedSignals: string[];
+  gaps: string[];
+  validationSteps: string[];
+  evidence: string[];
 }
 
 export interface ProjectGraph {
@@ -52,11 +63,13 @@ export interface ProjectGraph {
     deploymentTargets: string[];
     useCases: string[];
   };
+  migrationPaths?: MigrationPath[];
   evidence: {
     sourceFields: string[];
     caveats: string[];
     confidenceReason: string;
     lastVerifiedAt: string | null;
+    verification: ProjectVerification | null;
   };
   caveats: string[];
   confidenceReason: string;
@@ -185,7 +198,8 @@ export function buildKnowledgeGraph(projects: ProjectKnowledge[], focusRepo?: st
   const outputNodes = Array.from(nodes.values());
   const outputEdges = dedupeEdges(edges);
   const relationshipGroups = focus ? graphRelationshipGroups(focus, projects) : undefined;
-  const evidence = graphEvidence(focus, outputNodes, outputEdges, relationshipGroups);
+  const migrationPaths = focus ? buildMigrationPaths(focus, projects) : [];
+  const evidence = graphEvidence(focus, outputNodes, outputEdges, relationshipGroups, migrationPaths);
   return {
     focus: focus?.project.id ?? focusRepo,
     ...(focus
@@ -197,6 +211,7 @@ export function buildKnowledgeGraph(projects: ProjectKnowledge[], focusRepo?: st
       : {}),
     graphStats: graphStats(outputNodes, outputEdges),
     ...(relationshipGroups ? { relationshipGroups } : {}),
+    ...(focus ? { migrationPaths } : {}),
     evidence,
     caveats: evidence.caveats,
     confidenceReason: evidence.confidenceReason,
@@ -366,7 +381,8 @@ function graphEvidence(
   focus: ProjectKnowledge | null,
   nodes: KnowledgeGraphNode[],
   edges: KnowledgeGraphEdge[],
-  groups: NonNullable<ProjectGraph["relationshipGroups"]> | undefined
+  groups: NonNullable<ProjectGraph["relationshipGroups"]> | undefined,
+  migrationPaths: MigrationPath[]
 ): ProjectGraph["evidence"] {
   const view = focus ? toProjectKnowledgeView(focus) : null;
   const caveats: string[] = [];
@@ -382,11 +398,15 @@ function graphEvidence(
   if (groups && groups.deploymentTargets.length === 0) {
     caveats.push("No deployment targets are indexed for the focus project.");
   }
+  if (migrationPaths.some((path) => path.compatibility === "unknown" || path.estimatedCost === "unknown")) {
+    caveats.push("At least one migration path points to a project without enough indexed evidence for compatibility or cost estimation.");
+  }
   const sourceFields = [
     ...(view?.sourceFields ?? ["project.id", "agent_card.category", "agent_card.deployment", "agent_card.use_cases"]),
     "graph.nodes",
     "graph.edges",
-    "graph.relationship_groups"
+    "graph.relationship_groups",
+    "graph.migration_paths"
   ];
   return {
     sourceFields,
@@ -394,8 +414,138 @@ function graphEvidence(
     confidenceReason: focus
       ? `${focus.project.id} graph is grounded in indexed alternatives, related projects, deployments, dependencies, and use cases.`
       : `Corpus graph uses ${nodes.length} nodes and ${edges.length} edges; use focused graph calls for stronger project-level evidence.`,
-    lastVerifiedAt: view?.lastVerifiedAt ?? null
+    lastVerifiedAt: view?.lastVerifiedAt ?? null,
+    verification: view?.verification ?? null
   };
+}
+
+export function buildMigrationPaths(project: ProjectKnowledge, projects: ProjectKnowledge[]): MigrationPath[] {
+  const sourceView = toProjectKnowledgeView(project);
+  return alternativesFor(project, projects)
+    .slice(0, 8)
+    .map((alternative) => {
+      const target = findProjectByAlias(projects, alternative.project_id);
+      if (!target) {
+        return {
+          from: project.project.id,
+          to: alternative.project_id,
+          compatibility: "unknown",
+          estimatedCost: "unknown",
+          sharedSignals: [],
+          gaps: ["Target project is not indexed in the current corpus."],
+          validationSteps: [
+            "Index or inspect the target repository before planning a migration.",
+            "Compare API, configuration, license, and dependency requirements.",
+            "Run the target project's minimal example in the requested deployment."
+          ],
+          evidence: ["agent_card.alternatives"]
+        } satisfies MigrationPath;
+      }
+
+      const targetView = toProjectKnowledgeView(target);
+      const sharedSignals = sharedMigrationSignals(sourceView, targetView);
+      const gaps = migrationGaps(sourceView, targetView);
+      const compatibility = migrationCompatibility(sourceView, targetView, sharedSignals);
+      const estimatedCost = migrationCost(compatibility, gaps);
+      const validationSteps = [
+        "Compare API, configuration, license, and dependency requirements.",
+        "Run the target project's minimal example or test suite.",
+        "Verify deployment, persistence, and tool-execution behavior in the requested runtime."
+      ];
+      if (gaps.some((gap) => gap.startsWith("License"))) {
+        validationSteps.unshift("Review license obligations before migrating production code.");
+      }
+      return {
+        from: project.project.id,
+        to: target.project.id,
+        compatibility,
+        estimatedCost,
+        sharedSignals,
+        gaps,
+        validationSteps: uniqueStrings(validationSteps).slice(0, 4),
+        evidence: ["agent_card.category", "agent_card.deployment", "agent_card.use_cases", "project.language", "project.license"]
+      } satisfies MigrationPath;
+    });
+}
+
+function sharedMigrationSignals(source: ReturnType<typeof toProjectKnowledgeView>, target: ReturnType<typeof toProjectKnowledgeView>): string[] {
+  const shared = new Set<string>();
+  const category = source.category.find((value) => target.category.includes(value));
+  if (category) {
+    shared.add(`category:${category}`);
+  }
+  for (const deployment of source.deployments.filter((value) => target.deployments.includes(value))) {
+    shared.add(`deployment:${deployment}`);
+  }
+  for (const useCase of source.useCases.filter((value) => target.useCases.includes(value))) {
+    shared.add(`use_case:${useCase}`);
+  }
+  for (const dependency of source.dependencies.filter((value) => target.dependencies.includes(value))) {
+    shared.add(`dependency:${dependency}`);
+  }
+  if (source.language && target.language && source.language.toLowerCase() === target.language.toLowerCase()) {
+    shared.add(`language:${source.language}`);
+  }
+  return Array.from(shared).slice(0, 8);
+}
+
+function migrationGaps(source: ReturnType<typeof toProjectKnowledgeView>, target: ReturnType<typeof toProjectKnowledgeView>): string[] {
+  const gaps: string[] = [];
+  const missingDeployments = source.deployments.filter((deployment) => !target.deployments.includes(deployment));
+  if (missingDeployments.length > 0) {
+    gaps.push(`Deployment targets not listed by target: ${missingDeployments.slice(0, 3).join(", ")}.`);
+  }
+  if (source.language && target.language && source.language.toLowerCase() !== target.language.toLowerCase()) {
+    gaps.push(`Language changes from ${source.language} to ${target.language}.`);
+  }
+  if (source.projectKind !== target.projectKind) {
+    gaps.push(`Project kind changes from ${source.projectKind} to ${target.projectKind}.`);
+  }
+  if (source.license && target.license && source.license !== target.license) {
+    gaps.push(`License changes from ${source.license} to ${target.license}.`);
+  }
+  if (!gaps.length && !sharedMigrationSignals(source, target).some((signal) => signal.startsWith("category:") || signal.startsWith("use_case:"))) {
+    gaps.push("No shared category or use-case signal is indexed.");
+  }
+  return gaps.slice(0, 5);
+}
+
+function migrationCompatibility(
+  source: ReturnType<typeof toProjectKnowledgeView>,
+  target: ReturnType<typeof toProjectKnowledgeView>,
+  sharedSignals: string[]
+): MigrationPath["compatibility"] {
+  if (!target.repo) {
+    return "unknown";
+  }
+  const sameCategory = sharedSignals.some((signal) => signal.startsWith("category:"));
+  const sharedDeployment = sharedSignals.some((signal) => signal.startsWith("deployment:"));
+  const sharedUseCase = sharedSignals.some((signal) => signal.startsWith("use_case:"));
+  const sameLanguage = Boolean(source.language && target.language && source.language.toLowerCase() === target.language.toLowerCase());
+  if (sameCategory && sharedDeployment && sameLanguage) {
+    return "high";
+  }
+  if (sameCategory && (sharedDeployment || sharedUseCase || sameLanguage)) {
+    return "medium";
+  }
+  return sharedSignals.length > 0 ? "low" : "unknown";
+}
+
+function migrationCost(compatibility: MigrationPath["compatibility"], gaps: string[]): MigrationPath["estimatedCost"] {
+  if (compatibility === "unknown") {
+    return "unknown";
+  }
+  if (compatibility === "high" && gaps.length === 0) {
+    return "low";
+  }
+  if (compatibility === "low" || gaps.length >= 3) {
+    return "high";
+  }
+  return "medium";
+}
+
+function uniqueStrings(values: string[]): string[] {
+  return [...new Set(values.map((value) => value.trim()).filter(Boolean))];
 }
 
 function findProjectByAlias(projects: ProjectKnowledge[], value: string): ProjectKnowledge | null {

@@ -12,9 +12,40 @@ export interface ProjectSummary {
   alternatives: Array<{ repo: string; reason: string }>;
 }
 
+export type VerificationSignalStatus = "verified" | "observed" | "inferred" | "not_run" | "not_applicable" | "unknown";
+
+export interface VerificationSignal {
+  status: VerificationSignalStatus;
+  source: "github_metadata" | "git_top_heuristic" | "git_top_runtime";
+  evidence: string[];
+}
+
+export interface ProjectVerification {
+  schema_version: "git-top.verification.v1";
+  overall_status: "complete" | "partial" | "unverified";
+  observed_at: string | null;
+  signals: {
+    activity: VerificationSignal;
+    license: VerificationSignal;
+    documentation: VerificationSignal;
+    runtime: VerificationSignal;
+    install: VerificationSignal;
+    security: VerificationSignal;
+    mcp: VerificationSignal;
+  };
+  coverage: {
+    observed: number;
+    inferred: number;
+    not_run: number;
+    unknown: number;
+  };
+  next_steps: string[];
+}
+
 export interface NormalizedEvidence {
   classification: ProjectKnowledgeView["classification"];
   quality_signal_confidence: ProjectKnowledgeView["qualitySignalConfidence"];
+  verification: ProjectVerification | null;
   source_fields: string[];
   caveats: string[];
   confidence_reason: string;
@@ -88,6 +119,7 @@ export interface ProjectKnowledgeView {
     adoption: number;
     agentReadability: number;
   };
+  verification: ProjectVerification;
   evidence: NormalizedEvidence;
   caveats: string[];
   confidenceReason: string;
@@ -250,7 +282,8 @@ export function toProjectKnowledgeView(item: ProjectKnowledge): ProjectKnowledge
     score: gitTopScore,
     agentScoreBreakdown: getAgentScoreParts(item),
     gitTopScore,
-    gitTopScoreBreakdown
+    gitTopScoreBreakdown,
+    verification: buildProjectVerification(item)
   } satisfies Omit<ProjectKnowledgeView, "summary" | "evidence" | "caveats" | "confidenceReason" | "sourceFields" | "lastVerifiedAt">;
   const evidence = buildNormalizedEvidence(item, view);
 
@@ -346,7 +379,8 @@ function buildNormalizedEvidence(item: ProjectKnowledge, view: Omit<ProjectKnowl
     ...view.notGoodFor,
     ...(lowClassificationSignals.length ? [`Low-confidence classification fields: ${lowClassificationSignals.join(", ")}.`] : []),
     ...(partialQualitySignals.length ? [`Partial or estimated quality signals: ${partialQualitySignals.join(", ")}.`] : []),
-    ...(view.projectKind === "collection" ? ["Collection/resource hub; not a single installable runtime."] : [])
+    ...(view.projectKind === "collection" ? ["Collection/resource hub; not a single installable runtime."] : []),
+    ...(view.verification.coverage.not_run > 0 ? ["Independent installation, security, or runtime probes have not been run for this project."] : [])
   ]);
   const highSignals = classificationSignals.filter(([, signal]) => signal?.confidence === "high").length;
   const confidenceReason =
@@ -359,6 +393,7 @@ function buildNormalizedEvidence(item: ProjectKnowledge, view: Omit<ProjectKnowl
   return {
     classification: view.classification,
     quality_signal_confidence: view.qualitySignalConfidence,
+    verification: view.verification,
     source_fields: [
       "project.description",
       "project.topics",
@@ -368,11 +403,121 @@ function buildNormalizedEvidence(item: ProjectKnowledge, view: Omit<ProjectKnowl
       "agent_card.use_cases",
       "agent_card.deployment",
       "agent_card.classification",
-      "metrics"
+      "metrics",
+      "verification.signals"
     ],
     caveats,
     confidence_reason: confidenceReason,
     last_verified_at: item.project.syncedAt ?? item.metrics.calculatedAt ?? null
+  };
+}
+
+function buildProjectVerification(item: ProjectKnowledge): ProjectVerification {
+  const observedAt = item.project.syncedAt ?? item.metrics.calculatedAt ?? null;
+  const activity: VerificationSignal = item.metrics.recentPushDays === null
+    ? {
+        status: "unknown",
+        source: "github_metadata",
+        evidence: ["project.pushed_at is missing or invalid"]
+      }
+    : {
+        status: "observed",
+        source: "github_metadata",
+        evidence: ["project.pushed_at", "metrics.recent_push_days"]
+      };
+  const license: VerificationSignal = item.project.license
+    ? {
+        status: "observed",
+        source: "github_metadata",
+        evidence: ["project.license"]
+      }
+    : {
+        status: "unknown",
+        source: "github_metadata",
+        evidence: ["project.license is null"]
+      };
+  const documentation: VerificationSignal = item.project.description
+    ? {
+        status: "observed",
+        source: "github_metadata",
+        evidence: ["project.description"]
+      }
+    : item.agentCard.summaryForAgent
+      ? {
+          status: "inferred",
+          source: "git_top_heuristic",
+          evidence: ["agent_card.summary_for_agent"]
+        }
+      : {
+          status: "unknown",
+          source: "github_metadata",
+          evidence: ["project.description and agent_card.summary_for_agent are empty"]
+        };
+  const runtime: VerificationSignal = item.agentCard.deployment.length > 0
+    ? {
+        status: "inferred",
+        source: "git_top_heuristic",
+        evidence: ["agent_card.deployment", "agent_card.cloudflare_ready"]
+      }
+    : {
+        status: "unknown",
+        source: "git_top_heuristic",
+        evidence: ["agent_card.deployment is empty"]
+      };
+  const install: VerificationSignal = item.agentCard.projectKind === "collection"
+    ? {
+        status: "not_applicable",
+        source: "git_top_runtime",
+        evidence: ["collection/resource hub has no single install target"]
+      }
+    : {
+        status: "not_run",
+        source: "git_top_runtime",
+        evidence: ["installation/build probe is not enabled"]
+      };
+  const security: VerificationSignal = {
+    status: "not_run",
+    source: "git_top_runtime",
+    evidence: ["dependency/security scan is not enabled"]
+  };
+  const mcp: VerificationSignal = item.agentCard.category === "mcp_server"
+    ? {
+        status: "not_run",
+        source: "git_top_runtime",
+        evidence: ["MCP liveness and tool-call probe is not enabled"]
+      }
+    : {
+        status: "not_applicable",
+        source: "git_top_runtime",
+        evidence: ["project is not classified as mcp_server"]
+      };
+  const signals = { activity, license, documentation, runtime, install, security, mcp };
+  const statuses = Object.values(signals).map((signal) => signal.status);
+  const observed = statuses.filter((status) => status === "observed" || status === "verified").length;
+  const inferred = statuses.filter((status) => status === "inferred").length;
+  const notRun = statuses.filter((status) => status === "not_run").length;
+  const unknown = statuses.filter((status) => status === "unknown").length;
+  const applicable = statuses.filter((status) => status !== "not_applicable").length;
+  const overallStatus: ProjectVerification["overall_status"] =
+    applicable === 0 || observed + inferred === 0 ? "unverified" : notRun === 0 && unknown === 0 ? "complete" : "partial";
+  const nextSteps = uniqueStrings([
+    ...(install.status === "not_run" ? ["Run an installation/build probe before production adoption."] : []),
+    ...(security.status === "not_run" ? ["Run a dependency and security scan before treating the score as a trust claim."] : []),
+    ...(mcp.status === "not_run" ? ["Run MCP initialize, tools/list, first-call, and error probes before relying on this server."] : []),
+    ...(unknown > 0 ? ["Fill missing GitHub metadata and re-sync the project."] : [])
+  ]);
+  return {
+    schema_version: "git-top.verification.v1",
+    overall_status: overallStatus,
+    observed_at: observedAt,
+    signals,
+    coverage: {
+      observed,
+      inferred,
+      not_run: notRun,
+      unknown
+    },
+    next_steps: nextSteps
   };
 }
 

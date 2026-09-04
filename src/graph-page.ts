@@ -215,6 +215,12 @@ function renderGraphHtml({
         </div>
       </section>
 
+      <section class="panel" id="migration-paths">
+        <div class="panel-heading"><div><p class="eyebrow">Migration Paths</p><h2>What to verify before switching</h2></div><a class="button" href="/api/graph?repo=${escapeAttr(view.repo)}">JSON</a></div>
+        <p class="muted">These paths are evidence-backed heuristics, not drop-in compatibility claims.</p>
+        <div class="list">${renderMigrationPaths(graph.migrationPaths ?? [])}</div>
+      </section>
+
       <section class="three-grid">
         ${panel("Use Cases", view.useCases, "relationship-use-cases")}
         ${panel("Categories", view.category.map((item) => item.replaceAll("_", " ")), "relationship-categories")}
@@ -237,11 +243,25 @@ function renderRelationshipFilters(graph: ReturnType<typeof buildKnowledgeGraph>
     { label: "Dependencies", href: "#relationship-dependencies", count: groups.dependencies.length },
     { label: "Deployments", href: "#relationship-deployments", count: groups.deploymentTargets.length },
     { label: "Use Cases", href: "#relationship-use-cases", count: groups.useCases.length },
-    { label: "Categories", href: "#relationship-categories", count: graph.graphStats.relationshipCounts.category }
+    { label: "Categories", href: "#relationship-categories", count: graph.graphStats.relationshipCounts.category },
+    { label: "Migrations", href: "#migration-paths", count: graph.migrationPaths?.length ?? 0 }
   ];
   return `<div class="filter-grid" aria-label="Relationship filters">${filters
     .map((filter) => `<a href="${escapeAttr(filter.href)}">${escapeHtml(filter.label)}<span>${filter.count} linked signals</span></a>`)
     .join("")}</div>`;
+}
+
+function renderMigrationPaths(paths: ReturnType<typeof buildKnowledgeGraph>["migrationPaths"]): string {
+  if (!paths || paths.length === 0) {
+    return `<div><strong>No migration paths yet</strong><span>Git.Top needs indexed alternative relationships before it can describe a switch.</span></div>`;
+  }
+  return paths
+    .map((path) => {
+      const shared = path.sharedSignals.length ? path.sharedSignals.join(", ") : "none indexed";
+      const gaps = path.gaps.length ? path.gaps.join(" ") : "No indexed gap; still run the validation steps.";
+      return `<div><strong>${escapeHtml(path.from)} -> ${escapeHtml(path.to)}</strong><span>Compatibility: ${escapeHtml(path.compatibility)} / estimated cost: ${escapeHtml(path.estimatedCost)}.</span><span>Shared: ${escapeHtml(shared)}.</span><span>Gaps: ${escapeHtml(gaps)}</span><span>Validate: ${escapeHtml(path.validationSteps.join(" "))}</span></div>`;
+    })
+    .join("");
 }
 
 function relationshipLegend(graph: ReturnType<typeof buildKnowledgeGraph>): Array<{ kind: string; label: string; count: number }> {

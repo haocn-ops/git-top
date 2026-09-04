@@ -1,5 +1,6 @@
 import type { GrpMode } from "./grp-request";
 import type { GrpAlternative, GrpComparison, GrpEdge, GrpNode, SolutionPath, StackRole } from "./grp-types";
+import type { ProjectVerification } from "./project-view";
 
 export type GrpResultType = "plan" | "comparison" | "project_set" | "composition";
 
@@ -20,6 +21,7 @@ export interface GrpResponse {
     caveats: string[];
     confidenceReason: string;
     lastVerifiedAt: string | null;
+    verification: ProjectVerification | null;
   };
   caveats: string[];
   confidenceReason: string;

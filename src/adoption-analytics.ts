@@ -181,7 +181,7 @@ export function normalizeClientVersion(value: unknown): string | undefined {
   return normalized || undefined;
 }
 
-export function normalizeCampaignSource(value: string | null): string | undefined {
+export function normalizeCampaignSource(value: string | null | undefined): string | undefined {
   if (!value) {
     return undefined;
   }
@@ -192,9 +192,20 @@ export function normalizeCampaignSource(value: string | null): string | undefine
 export function campaignSourceFromRequest(request: Request): string | undefined {
   const url = new URL(request.url);
   const pathSource = url.pathname.match(attributedMcpCorePathPattern)?.[1];
-  return normalizeCampaignSource(
-    request.headers.get("x-git-top-source") ?? url.searchParams.get("source") ?? pathSource ?? null
-  );
+  const candidates = [
+    request.headers.get("x-git-top-source"),
+    url.searchParams.get("source"),
+    pathSource,
+    url.searchParams.get("utm_source"),
+    url.searchParams.get("utm_campaign")
+  ];
+  for (const candidate of candidates) {
+    const source = normalizeCampaignSource(candidate);
+    if (source) {
+      return source;
+    }
+  }
+  return undefined;
 }
 
 export function isAttributedMcpCorePath(pathname: string): boolean {
