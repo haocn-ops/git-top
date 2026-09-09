@@ -63,7 +63,7 @@ Use the same path in MCP:
 ```sh
 curl -X POST https://git.top/mcp \
   -H "content-type: application/json" \
-  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_agent_workflow","arguments":{"intent":"choose a Cloudflare-ready agent framework","constraints":{"deployment":"cloudflare","category":"agent_framework","cloudflare_ready":true},"limit":5}}}'
+  -d '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"get_agent_workflow","arguments":{"intent":"choose a Cloudflare-ready agent framework","constraints":{"deployment":"cloudflare","category":"agent_framework","cloudflare_ready":true},"limit":5,"require_d1":true}}}'
 ```
 
 The response gives a recommended sequence, shortlist, trend context, agent map hints, and trust policy. Use `agent_map.short_path` first, then `agent_map.reference_path` only when you need the fuller discovery surface.

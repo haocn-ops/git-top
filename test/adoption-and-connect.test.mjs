@@ -7,6 +7,7 @@ import { campaignSourceFromRequest, normalizeAdoptionOperation, normalizeAnalyti
 import { adoptionAnalyticsDataset, buildAdoptionAggregateQuery, buildAdoptionExcludedCountQuery, buildAdoptionExportQuery, buildAdoptionLatencyQuery, parseAdoptionExportOptions } from "../src/adoption-export.ts";
 import { buildAdoptionOperationsReport, parseAdoptionReportOptions, renderAdoptionOperationsMarkdown } from "../src/adoption-report.ts";
 import { attributedEndpoint } from "../src/connect-page.ts";
+import { buildAgentWorkflow } from "../src/workflow.ts";
 
 test("MCP core profile exposes only the first-use project decision tools", async () => {
   const response = await handleMcp(new Request("https://git.top/mcp/core"), {}, { profile: "core" });
@@ -36,6 +37,11 @@ test("MCP core profile exposes only the first-use project decision tools", async
   assert.ok(rpcBody.result.tools.every((tool) => tool.annotations?.readOnlyHint === true));
   assert.ok(rpcBody.result.tools.every((tool) => tool.annotations?.openWorldHint === false));
   assert.ok(rpcBody.result.tools.every((tool) => tool.annotations?.destructiveHint === false));
+});
+
+test("agent workflow REST steps require D1-backed knowledge", () => {
+  const workflow = buildAgentWorkflow([], { intent: "choose an agent framework", limit: 2 });
+  assert.ok(workflow.recommended_sequence.every((step) => step.url.includes("require_d1=true") || step.name === "Check data trust"));
 });
 
 test("MCP core profile rejects full-surface tools without running them", async () => {
@@ -175,11 +181,36 @@ test("source-bearing MCP paths preserve attribution when clients drop query para
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
   assert.equal(points[0].blobs[7], "mcp-registry");
+  const attributedDiscovery = await worker.fetch(new Request("https://git.top/mcp/core/source/mcp-registry"), {}, { waitUntil() {} });
+  const attributedBody = await attributedDiscovery.json();
+  assert.deepEqual(attributedBody.attribution, {
+    campaign_source: "mcp-registry",
+    endpoint_path: "/mcp/core/source/mcp-registry",
+    preserve_endpoint_path: true,
+    note: "Keep the source-bearing endpoint path in subsequent MCP requests so campaign attribution remains explicit."
+  });
   assert.equal(campaignSourceFromRequest(new Request(`${endpointUrl}?source=query-source`, {
     headers: { "x-git-top-source": "operator-check" }
   })), "operator-check");
   assert.equal(campaignSourceFromRequest(new Request("https://git.top/connect?utm_source=smithery")), "smithery");
   assert.equal(campaignSourceFromRequest(new Request("https://git.top/connect?utm_campaign=launch")), "launch");
+});
+
+test("MCP knowledge tools fail closed on an unavailable configured D1", async () => {
+  const response = await handleMcp(new Request("https://git.top/mcp/core", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "get_agent_workflow", arguments: { intent: "choose an agent framework" } }
+    })
+  }), { DB: { prepare() { throw new Error("d1 unavailable"); } } }, { profile: "core" });
+  const body = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(body.error.code, -32003);
+  assert.match(body.error.message, /D1-backed knowledge is required/);
 });
 
 test("verification probes are bounded and tagged as operator traffic", async () => {

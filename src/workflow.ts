@@ -111,7 +111,7 @@ function workflowSteps(focusProject: string | undefined, compareRepos: string | 
       name: "Read trend context",
       purpose: "Understand corpus-level category, deployment, language, and rising-project signals before picking candidates.",
       method: "GET",
-      url: `/api/trends?limit=${Math.max(3, Math.min(limit, 8))}`,
+      url: `/api/trends?limit=${Math.max(3, Math.min(limit, 8))}&require_d1=true`,
       mcp_tool: "get_trends"
     },
     {
@@ -119,7 +119,7 @@ function workflowSteps(focusProject: string | undefined, compareRepos: string | 
       name: "Generate shortlist",
       purpose: "Get ranked candidates with fit profile, adoption plan, risk flags, confidence, and next actions.",
       method: "GET",
-      url: recommendUrl(query, limit),
+      url: `${recommendUrl(query, limit)}&require_d1=true`,
       mcp_tool: "recommend_project"
     }
   ];
@@ -131,7 +131,7 @@ function workflowSteps(focusProject: string | undefined, compareRepos: string | 
         name: "Inspect project graph",
         purpose: "Read alternatives, related projects, dependencies, deployment targets, and graph edges for the leading candidate.",
         method: "GET",
-        url: `/api/graph/${encodeProjectPath(focusProject)}?limit=24`,
+        url: `/api/graph/${encodeProjectPath(focusProject)}?limit=24&require_d1=true`,
         mcp_tool: "get_project_graph"
       },
       {
@@ -139,7 +139,7 @@ function workflowSteps(focusProject: string | undefined, compareRepos: string | 
         name: "Find alternatives",
         purpose: "Separate direct substitutes from adjacent options with similarity score, match signals, adoption notes, and replacement risk.",
         method: "GET",
-        url: `/api/alternatives/${encodeProjectPath(focusProject)}?limit=${limit}`,
+        url: `/api/alternatives/${encodeProjectPath(focusProject)}?limit=${limit}&require_d1=true`,
         mcp_tool: "get_alternatives"
       },
       {
@@ -147,7 +147,7 @@ function workflowSteps(focusProject: string | undefined, compareRepos: string | 
         name: "Explain score",
         purpose: "Inspect Git.Top Score dimensions, score confidence, evidence, risk flags, and adoption guidance.",
         method: "GET",
-        url: `/api/score/${encodeProjectPath(focusProject)}`,
+        url: `/api/score/${encodeProjectPath(focusProject)}?require_d1=true`,
         mcp_tool: "get_quality_score"
       }
     );
@@ -158,7 +158,9 @@ function workflowSteps(focusProject: string | undefined, compareRepos: string | 
     name: "Compare final candidates",
     purpose: "Turn the shortlist into a decision matrix with winner reasoning and tradeoffs.",
     method: "GET",
-    url: compareRepos ? `/api/compare?repos=${encodeURIComponent(compareRepos)}` : "/api/compare",
+    url: compareRepos
+      ? `/api/compare?repos=${encodeURIComponent(compareRepos)}&require_d1=true`
+      : "/api/compare?require_d1=true",
     mcp_tool: "compare_projects"
   });
 

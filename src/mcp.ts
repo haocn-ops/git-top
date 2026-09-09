@@ -521,6 +521,7 @@ export async function handleMcp(request: Request, env: Env, options: { profile?:
 
   if (request.method === "GET") {
     const agentMap = buildAgentMap();
+    const campaignSource = campaignSourceFromRequest(request);
     return json({
       name: "git-top",
       title: "Git.Top GitHub Knowledge Layer for AI Agents",
@@ -528,6 +529,18 @@ export async function handleMcp(request: Request, env: Env, options: { profile?:
         "Agent-native open source project intelligence with trust-first discovery, search, project lookup, alternatives, deployment signals, quality scores, and graph reasoning.",
       protocolVersion: "2025-06-18",
       endpoint,
+      attribution: campaignSource
+        ? {
+            campaign_source: campaignSource,
+            endpoint_path: endpoint,
+            preserve_endpoint_path: true,
+            note: "Keep the source-bearing endpoint path in subsequent MCP requests so campaign attribution remains explicit."
+          }
+        : {
+            campaign_source: null,
+            preserve_endpoint_path: false,
+            note: "Use /connect?source=<channel> to generate an explicitly attributed MCP endpoint."
+          },
       profile,
       profiles: {
         core: { endpoint: "/mcp/core", toolCount: coreToolNames.size, purpose: "Focused project selection with the smallest useful tool surface." },
@@ -1298,7 +1311,11 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
 }
 
 async function requireKnowledgeSource(env: Env, args: Record<string, unknown>): Promise<ProjectKnowledgeResult | ToolErrorResult> {
-  const policy = await getKnowledgeForSourcePolicy(env, { requireD1: boolArg(args.require_d1) === true });
+  // A configured D1 binding is the production signal. Agent tools fail closed
+  // there by default, while local environments without D1 retain seed fallback.
+  const policy = await getKnowledgeForSourcePolicy(env, {
+    requireD1: Boolean(env.DB) || boolArg(args.require_d1) === true
+  });
   if (policy.ok) {
     return policy.knowledge;
   }

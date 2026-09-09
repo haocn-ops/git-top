@@ -324,7 +324,7 @@ export async function handleApi(request: Request, env: Env, ctx?: ExecutionConte
       return errorJson(400, "invalid_grp_request", parsed.message);
     }
 
-    const knowledge = await requireKnowledgeSource(request, env);
+    const knowledge = await requireKnowledgeSource(request, env, { defaultRequireD1: true });
     if (knowledge instanceof Response) {
       return knowledge;
     }
@@ -895,8 +895,14 @@ export async function handleApi(request: Request, env: Env, ctx?: ExecutionConte
   return errorJson(404, "not_found", "Unknown API endpoint.");
 }
 
-async function requireKnowledgeSource(request: Request, env: Env): Promise<ProjectKnowledgeResult | Response> {
-  const policy = await getKnowledgeForSourcePolicy(env, { requireD1: requiresD1(request) });
+async function requireKnowledgeSource(
+  request: Request,
+  env: Env,
+  options: { defaultRequireD1?: boolean } = {}
+): Promise<ProjectKnowledgeResult | Response> {
+  const policy = await getKnowledgeForSourcePolicy(env, {
+    requireD1: (options.defaultRequireD1 && Boolean(env.DB)) || requiresD1(request)
+  });
   if (policy.ok) {
     return policy.knowledge;
   }
@@ -1330,7 +1336,7 @@ async function handleCompareApi(request: Request, env: Env): Promise<Response> {
     return errorJson(400, parsed.code, parsed.message);
   }
 
-  const knowledge = await requireKnowledgeSource(request, env);
+  const knowledge = await requireKnowledgeSource(request, env, { defaultRequireD1: true });
   if (knowledge instanceof Response) {
     return knowledge;
   }
@@ -1421,7 +1427,7 @@ async function handleRecommendApi(request: Request, env: Env): Promise<Response>
     return errorJson(400, parsed.code, parsed.message);
   }
 
-  const knowledge = await requireKnowledgeSource(request, env);
+  const knowledge = await requireKnowledgeSource(request, env, { defaultRequireD1: true });
   if (knowledge instanceof Response) {
     return knowledge;
   }
@@ -1444,7 +1450,7 @@ async function handleWorkflowApi(request: Request, env: Env): Promise<Response> 
     return errorJson(400, parsed.code, parsed.message);
   }
 
-  const knowledge = await requireKnowledgeSource(request, env);
+  const knowledge = await requireKnowledgeSource(request, env, { defaultRequireD1: true });
   if (knowledge instanceof Response) {
     return knowledge;
   }

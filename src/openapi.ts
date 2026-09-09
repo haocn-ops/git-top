@@ -1932,6 +1932,11 @@ export const openApiDocument = {
         required: ["endpoint", "tools"],
         properties: {
           endpoint: { type: "string" },
+          attribution: {
+            type: "object",
+            description: "Explicit campaign attribution for source-bearing MCP endpoints.",
+            additionalProperties: true
+          },
           docs_url: { type: "string" },
           schema_url: { type: "string" },
           health_url: { type: "string" },
@@ -2950,6 +2955,11 @@ function scoreExample() {
 function mcpDiscoveryExample() {
   return {
     endpoint: "https://git.top/mcp",
+    attribution: {
+      campaign_source: null,
+      preserve_endpoint_path: false,
+      note: "Use /connect?source=<channel> to generate an explicitly attributed MCP endpoint."
+    },
     docs_url: "https://git.top/docs",
     schema_url: "https://git.top/api/schema/project.v2",
     health_url: "https://git.top/api/health",
@@ -2971,6 +2981,14 @@ function mcpCoreDiscoveryExample(endpoint = "https://git.top/mcp/core") {
   return {
     ...mcpDiscoveryExample(),
     endpoint,
+    attribution: endpoint.includes("/source/")
+      ? {
+          campaign_source: endpoint.split("/source/")[1]?.split("/")[0] ?? null,
+          endpoint_path: new URL(endpoint).pathname,
+          preserve_endpoint_path: true,
+          note: "Keep the source-bearing endpoint path in subsequent MCP requests so campaign attribution remains explicit."
+        }
+      : mcpDiscoveryExample().attribution,
     profile: "core",
     profiles: {
       core: { endpoint: "https://git.top/mcp/core", tool_count: 5 },
