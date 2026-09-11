@@ -1023,13 +1023,13 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
     }
     return {
       recommendations: recommendProjectList(knowledge.projects, {
-        useCase: stringArg(args.use_case),
-        deployment: stringArg(constraints.deployment),
-        difficulty: stringArg(constraints.difficulty),
-        language: stringArg(constraints.language),
-        category: stringArg(constraints.category),
-        license: stringArg(constraints.license),
-        cloudflareReady: boolArg(constraints.cloudflare_ready),
+        useCase: stringArg(args.use_case) ?? stringArg(args.useCase),
+        deployment: stringArg(args.deployment) ?? stringArg(constraints.deployment),
+        difficulty: stringArg(args.difficulty) ?? stringArg(constraints.difficulty),
+        language: stringArg(args.language) ?? stringArg(constraints.language),
+        category: stringArg(args.category) ?? stringArg(constraints.category),
+        license: stringArg(args.license) ?? stringArg(constraints.license),
+        cloudflareReady: boolArg(args.cloudflare_ready) ?? boolArg(args.cloudflareReady) ?? boolArg(constraints.cloudflare_ready) ?? boolArg(constraints.cloudflareReady),
         limit: numberArg(args.limit)
       }),
       metadata: knowledge.metadata
@@ -1055,15 +1055,15 @@ async function callTool(name: string, args: Record<string, unknown>, env: Env): 
     }
     return {
       ...buildAgentWorkflow(knowledge.projects, {
-        intent: stringArg(args.intent),
-        useCase: stringArg(args.use_case),
-        projectId: stringArg(args.project_id),
-        deployment: stringArg(constraints.deployment),
-        difficulty: stringArg(constraints.difficulty),
-        language: stringArg(constraints.language),
-        category: stringArg(constraints.category),
-        license: stringArg(constraints.license),
-        cloudflareReady: boolArg(constraints.cloudflare_ready),
+        intent: stringArg(args.intent) ?? stringArg(args.goal),
+        useCase: stringArg(args.use_case) ?? stringArg(args.useCase),
+        projectId: stringArg(args.project_id) ?? stringArg(args.projectId) ?? stringArg(args.repo),
+        deployment: stringArg(args.deployment) ?? stringArg(constraints.deployment),
+        difficulty: stringArg(args.difficulty) ?? stringArg(constraints.difficulty),
+        language: stringArg(args.language) ?? stringArg(constraints.language),
+        category: stringArg(args.category) ?? stringArg(constraints.category),
+        license: stringArg(args.license) ?? stringArg(constraints.license),
+        cloudflareReady: boolArg(args.cloudflare_ready) ?? boolArg(args.cloudflareReady) ?? boolArg(constraints.cloudflare_ready) ?? boolArg(constraints.cloudflareReady),
         limit: numberArg(args.limit)
       }),
       metadata: knowledge.metadata
