@@ -153,6 +153,7 @@
       "server_name": "io.github.haocn-ops/git-top",
       "authentication_method": "github",
       "default_remote": "https://git.top/mcp/core",
+      "attribution_remote": "https://git.top/mcp/core/source/mcp-registry?source=mcp-registry",
       "runbook": "docs/EXTERNAL_DISTRIBUTION_RUNBOOK.md",
       "registry_api_url": "https://registry.modelcontextprotocol.io/v0/servers/io.github.haocn-ops%2Fgit-top/versions/0.1.0",
       "published_version": "0.1.0",
@@ -173,6 +174,7 @@
     "smithery": {
       "publish_method": "remote_url",
       "endpoint": "https://git.top/mcp/core",
+      "attribution_endpoint": "https://git.top/mcp/core/source/smithery?source=smithery",
       "website_url": "https://git.top/connect?source=smithery",
       "publish_url": "https://smithery.ai/new",
       "documentation_url": "https://smithery.ai/docs/build/publish",
@@ -190,6 +192,7 @@
     "glama": {
       "publish_method": "remote_connector",
       "endpoint": "https://git.top/mcp/core",
+      "attribution_endpoint": "https://git.top/mcp/core/source/glama?source=glama",
       "website_url": "https://git.top/connect?source=glama",
       "catalog_url": "https://glama.ai/mcp/connectors",
       "submission_url": "https://glama.ai/mcp/servers",

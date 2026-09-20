@@ -57,6 +57,7 @@ assert.match(pluginSkill, /^---\nname: git-top-project-selection\ndescription: /
 assert.equal(distribution.submission_artifacts.canonical_mcp_registry.path, "distribution/server.json");
 assert.equal(distribution.submission_artifacts.canonical_mcp_registry.server_name, registryServer.name);
 assert.equal(distribution.submission_artifacts.canonical_mcp_registry.default_remote, distribution.endpoints.mcp_core);
+assert.equal(distribution.submission_artifacts.canonical_mcp_registry.attribution_remote, "https://git.top/mcp/core/source/mcp-registry?source=mcp-registry");
 assert.equal(distribution.submission_artifacts.canonical_mcp_registry.published_version, registryServer.version);
 assert.equal(distribution.submission_artifacts.canonical_mcp_registry.status, "active");
 assert.match(distribution.submission_artifacts.canonical_mcp_registry.published_at, /^2026-07-31T/);
@@ -74,6 +75,7 @@ assert.deepEqual(
   { endpoint: distribution.endpoints.mcp_core, website_url: distribution.campaign_links.smithery, publish_method: "remote_url" }
 );
 assert.equal(distribution.submission_artifacts.smithery.listing_url, "https://smithery.ai/servers/izhenghaocn/git-top");
+assert.equal(distribution.submission_artifacts.smithery.attribution_endpoint, "https://git.top/mcp/core/source/smithery?source=smithery");
 assert.equal(distribution.submission_artifacts.smithery.public_listing_verified, true);
 assert.equal(distribution.submission_artifacts.smithery.verified_at, "2026-07-31");
 assert.equal(distribution.submission_artifacts.smithery.verification.status, "success");
@@ -88,6 +90,7 @@ assert.deepEqual(
   { endpoint: distribution.endpoints.mcp_core, website_url: distribution.campaign_links.glama, publish_method: "remote_connector" }
 );
 assert.equal(distribution.submission_artifacts.glama.listing_url, "https://glama.ai/mcp/connectors/io.github.haocn-ops/git-top");
+assert.equal(distribution.submission_artifacts.glama.attribution_endpoint, "https://git.top/mcp/core/source/glama?source=glama");
 assert.equal(distribution.submission_artifacts.glama.server_listing_url, "https://glama.ai/mcp/servers/haocn-ops/git-top");
 assert.equal(distribution.submission_artifacts.glama.initial_submission_result, "A server with this URL already exists.");
 assert.equal(distribution.submission_artifacts.glama.public_listing_verified, true);

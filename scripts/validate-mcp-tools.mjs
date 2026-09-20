@@ -630,13 +630,28 @@ async function testLimitValidation() {
   };
 
   for (const [toolName, maximum] of Object.entries(limitMaximums)) {
-    for (const invalidLimit of [0, -1, 1.5, maximum + 1, "5", null]) {
+    const invalidLimits = toolName === "get_agent_workflow"
+      ? [0, -1, 1.5, null]
+      : [0, -1, 1.5, maximum + 1, "5", null];
+    for (const invalidLimit of invalidLimits) {
       const invalid = await callTool(toolName, { limit: invalidLimit });
       assert.equal(invalid.status, 400, `${toolName} should reject limit=${String(invalidLimit)}`);
       assert.equal(invalid.body.error.code, -32602);
-      assert.equal(invalid.body.error.message, `limit must be an integer from 1 to ${maximum}.`);
+      assert.equal(
+        invalid.body.error.message,
+        toolName === "get_agent_workflow"
+          ? "limit must be a positive integer when provided."
+          : `limit must be an integer from 1 to ${maximum}.`
+      );
     }
   }
+
+  const workflowStringLimit = await callTool("get_agent_workflow", { intent: "choose an agent framework", limit: "5" });
+  assert.equal(workflowStringLimit.status, 200);
+  assert.equal(workflowStringLimit.result.input.limit, 5);
+  const workflowCappedLimit = await callTool("get_agent_workflow", { intent: "choose an agent framework", limit: 100 });
+  assert.equal(workflowCappedLimit.status, 200);
+  assert.equal(workflowCappedLimit.result.input.limit, 20);
 
   const minimum = await callTool("search_projects", { query: "cloudflare", limit: 1 });
   assert.equal(minimum.status, 200);

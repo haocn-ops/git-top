@@ -44,6 +44,50 @@ test("agent workflow REST steps require D1-backed knowledge", () => {
   assert.ok(workflow.recommended_sequence.every((step) => step.url.includes("require_d1=true") || step.name === "Check data trust"));
 });
 
+test("get_agent_workflow normalizes common positive integer limit values", async () => {
+  const stringLimit = await handleMcp(new Request("https://git.top/mcp/core", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: { name: "get_agent_workflow", arguments: { intent: "choose an agent framework", limit: "3" } }
+    })
+  }), {}, { profile: "core" });
+  const stringLimitBody = await stringLimit.json();
+  assert.equal(stringLimit.status, 200);
+  assert.equal(JSON.parse(stringLimitBody.result.content[0].text).input.limit, 3);
+
+  const cappedLimit = await handleMcp(new Request("https://git.top/mcp/core", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "get_agent_workflow", arguments: { intent: "choose an agent framework", limit: 100 } }
+    })
+  }), {}, { profile: "core" });
+  const cappedLimitBody = await cappedLimit.json();
+  assert.equal(cappedLimit.status, 200);
+  assert.equal(JSON.parse(cappedLimitBody.result.content[0].text).input.limit, 20);
+
+  const invalidLimit = await handleMcp(new Request("https://git.top/mcp/core", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "get_agent_workflow", arguments: { intent: "choose an agent framework", limit: 1.5 } }
+    })
+  }), {}, { profile: "core" });
+  const invalidLimitBody = await invalidLimit.json();
+  assert.equal(invalidLimit.status, 400);
+  assert.equal(invalidLimitBody.error.code, -32602);
+});
+
 test("MCP core profile rejects full-surface tools without running them", async () => {
   const response = await handleMcp(
     new Request("https://git.top/mcp/core?source=registry-test", {

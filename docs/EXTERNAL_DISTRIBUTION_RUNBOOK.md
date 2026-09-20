@@ -15,6 +15,8 @@ The official Registry artifact is `distribution/server.json`. It follows the cur
 
 The core endpoint is the only Registry remote because it is the canonical first-use surface. The full 21-tool endpoint remains discoverable from `/connect`, `/mcp`, and the distribution package.
 
+For the next Registry version, use `https://git.top/mcp/core/source/mcp-registry?source=mcp-registry` as the remote URL. The current `0.1.0` record remains on the canonical endpoint; republishing the prepared artifact is required before Registry-originated MCP calls can carry campaign attribution.
+
 ## Pre-Publish Gate
 
 Run these checks before authenticating or publishing:
@@ -57,10 +59,10 @@ The connection page preserves a normalized campaign source in both the path and 
 
 The selected external catalog channels are:
 
-- Smithery, using its documented hosted-server URL flow with `https://git.top/mcp/core` and `https://git.top/connect?source=smithery`;
-- Glama, using its remote connector flow with the same core endpoint and `https://git.top/connect?source=glama`.
+- Smithery, using its documented hosted-server URL flow with `https://git.top/mcp/core/source/smithery?source=smithery` and `https://git.top/connect?source=smithery`;
+- Glama, using its remote connector flow with `https://git.top/mcp/core/source/glama?source=glama` and `https://git.top/connect?source=glama`.
 
-Before submitting either channel, rerun the pre-publish gate, confirm the catalog still supports remote Streamable HTTP, and search for an existing Git.Top record to avoid duplicates. After submission, record the exact listing URL and external status in the distribution package, run the verification prompt through the listed endpoint, and only then mark that individual channel live. Use `partial_live` for the aggregate `third_party_catalogs` status while only one selected catalog has passed this audit, and `live` once both selected catalogs pass.
+Before submitting either channel, rerun the pre-publish gate, confirm the catalog still supports remote Streamable HTTP, and search for an existing Git.Top record to avoid duplicates. When updating an existing listing, replace its remote endpoint with the source-bearing URL above and verify `blob8` records the expected campaign source in the next Analytics Engine report. After submission, record the exact listing URL and external status in the distribution package, run the verification prompt through the listed endpoint, and only then mark that individual channel live. Use `partial_live` for the aggregate `third_party_catalogs` status while only one selected catalog has passed this audit, and `live` once both selected catalogs pass.
 
 The canonical MCP Registry record `io.github.haocn-ops/git-top` version `0.1.0` was published on 2026-07-31 and independently read back from the Registry API with status `active`, `isLatest=true`, and the expected core endpoint, repository, and connection-page URL.
 

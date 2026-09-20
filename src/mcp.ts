@@ -890,6 +890,11 @@ function resultClassFromCode(code: number): AdoptionResultClass {
 }
 
 async function callTool(name: string, args: Record<string, unknown>, env: Env): Promise<unknown> {
+  const normalizedArgs = normalizeToolArguments(name, args);
+  if (isToolErrorResult(normalizedArgs)) {
+    return normalizedArgs;
+  }
+  args = normalizedArgs;
   const limitError = validateToolLimit(name, args);
   if (limitError) {
     return limitError;
@@ -1357,6 +1362,36 @@ function stringArg(value: unknown): string | undefined {
 
 function numberArg(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function normalizeToolArguments(name: string, args: Record<string, unknown>): Record<string, unknown> | ToolErrorResult {
+  if (name !== "get_agent_workflow" || args.limit === undefined) {
+    return args;
+  }
+
+  const limit = workflowLimitArg(args.limit);
+  if (limit === undefined) {
+    return {
+      toolError: {
+        code: -32602,
+        message: "limit must be a positive integer when provided."
+      }
+    };
+  }
+
+  return { ...args, limit };
+}
+
+function workflowLimitArg(value: unknown): number | undefined {
+  const parsed = typeof value === "number"
+    ? value
+    : typeof value === "string" && /^\d+$/.test(value.trim())
+      ? Number(value.trim())
+      : NaN;
+  if (!Number.isInteger(parsed) || parsed < 1) {
+    return undefined;
+  }
+  return Math.min(parsed, toolLimitMaximums.get_agent_workflow);
 }
 
 function validateToolLimit(name: string, args: Record<string, unknown>): ToolErrorResult | null {
