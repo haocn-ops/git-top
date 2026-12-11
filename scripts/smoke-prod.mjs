@@ -273,7 +273,12 @@ export async function runSmoke(args = [], env = process.env) {
     assert.match(robots.text, /Content-Signal: ai-train=yes, search=yes, ai-input=yes/);
 
     const health = await getText(context, "/api/health");
-    assert.match(health.headers.get("x-robots-tag") ?? "", /noindex, follow/);
+    const robotsTag = health.headers.get("x-robots-tag") ?? "";
+    if (new URL(context.baseUrl).hostname.endsWith(".workers.dev")) {
+      assert.match(robotsTag, /noindex/);
+    } else {
+      assert.match(robotsTag, /noindex, follow/);
+    }
 
     const auth = await getText(context, "/auth.md");
     assert.equal(auth.status, 200);

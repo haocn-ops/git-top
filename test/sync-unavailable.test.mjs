@@ -33,6 +33,20 @@ test("sync retires discovery-backed GitHub 404 projects without degrading the ru
     assert.equal(candidateRepositories[0].status, "unavailable");
     assert.match(candidateRepositories[0].last_error, /GitHub API 404/);
 
+    const removedSeeds = ["Portkey-AI/hoot", "Portkey-AI/mcp-tool-filter"];
+    const removedSeedResult = await syncGithubProjects(env, {
+      repositories: removedSeeds,
+      limit: removedSeeds.length,
+      trigger: "admin",
+      signalDepth: "lite",
+      refreshDerived: false
+    });
+    assert.deepEqual(removedSeedResult.failed, []);
+    assert.deepEqual(removedSeedResult.unavailable, removedSeeds.map((repository) => ({
+      repository,
+      reason: "github_not_found"
+    })));
+
     const seedResult = await syncGithubProjects(env, {
       repositories: [defaultSeedRepositories[0]],
       limit: 1,

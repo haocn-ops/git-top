@@ -310,8 +310,6 @@
   "open-webui/openapi-servers",
   "BerriAI/liteLLM-proxy",
   "BerriAI/litellm-skills",
-  "Portkey-AI/mcp-tool-filter",
-  "Portkey-AI/hoot",
   "lobehub/chat-plugins-gateway",
   "openai/human-eval",
   "huggingface/lighteval",

@@ -1,6 +1,6 @@
 # Git.Top Eval Quality
 
-Generated at: 2026-09-04T11:04:20.863Z
+Generated at: 2026-12-11T12:23:13.324Z
 
 This report summarizes the CI-safe recommendation and classification baseline. Evaluation knowledge is built from hand-authored seed projects first and generated Agent Card fixtures for the full seed list second.
 
@@ -13,9 +13,9 @@ This report summarizes the CI-safe recommendation and classification baseline. E
 - Deployment accuracy: 1
 - Cloudflare readiness accuracy: 1
 - Unacceptable hit count: 0
-- Generated fixture projects: 504
-- D1 fixture projects: 504
-- Effective generated fixture projects: 500
+- Generated fixture projects: 502
+- D1 fixture projects: 502
+- Effective generated fixture projects: 498
 - Synthetic projects: 0
 
 ## Review Focus
@@ -40,11 +40,11 @@ This report summarizes the CI-safe recommendation and classification baseline. E
 Case | Type | Top-1 | Top-3 | Category | Deployment | Cloudflare Ready | Unacceptable Hits | Top Candidates
 --- | --- | --- | --- | --- | --- | --- | ---: | ---
 `search-cloudflare-agent-framework` | search | yes | yes | yes | yes | yes | 0 | `cloudflare/agents`, `cloudflare/mcp-server-cloudflare`, `cloudflare/puppeteer`
-`search-mcp-server-examples` | search | yes | yes | yes | yes | yes | 0 | `modelcontextprotocol/servers`, `github/github-mcp-server`, `cloudflare/mcp-server-cloudflare`
+`search-mcp-server-examples` | search | yes | yes | yes | yes | yes | 0 | `modelcontextprotocol/servers`, `cloudflare/mcp-server-cloudflare`, `github/github-mcp-server`
 `recommend-rag-framework` | recommend | yes | yes | yes | yes | yes | 0 | `run-llama/llama_index`, `langchain-ai/langchain`, `langflow-ai/langflow`
 `recommend-cloudflare-agent` | recommend | yes | yes | yes | yes | yes | 0 | `cloudflare/agents`, `cloudflare/puppeteer`, `cloudflare/mcp-server-cloudflare`
 `grp-find-cloudflare-agents` | grp | yes | yes | yes | yes | yes | 0 | `cloudflare/agents`, `cloudflare/puppeteer`, `cloudflare/mcp-server-cloudflare`, `cloudflare/dynamic-workflows`, `cloudflare/templates`
-`grp-compose-coding-stack` | grp | yes | yes | yes | yes | yes | 0 | `langchain-ai/langchain`, `modelcontextprotocol/servers`, `OpenHands/OpenHands`, `Kong/kong`, `danny-avila/LibreChat`
+`grp-compose-coding-stack` | grp | yes | yes | yes | yes | yes | 0 | `langchain-ai/langchain`, `modelcontextprotocol/servers`, `OpenHands/OpenHands`, `Kong/kong`, `huggingface/smolagents`
 `search-local-llm-runtime` | search | yes | yes | yes | yes | yes | 0 | `huggingface/text-embeddings-inference`, `ollama/ollama`, `ggml-org/llama.cpp`, `nomic-ai/gpt4all`, `oobabooga/textgen`
 `search-vector-database` | search | yes | yes | yes | yes | yes | 0 | `redis/redis`, `milvus-io/milvus`, `qdrant/qdrant`, `neo4j/neo4j`, `epsilla-cloud/vectordb`
 `search-prompt-tooling` | search | no | yes | yes | yes | yes | 0 | `openai/openai-structured-outputs-samples`, `guardrails-ai/guardrails`, `567-labs/instructor`, `microsoft/TypeChat`, `BoundaryML/baml`
@@ -55,7 +55,7 @@ Case | Type | Top-1 | Top-3 | Category | Deployment | Cloudflare Ready | Unaccep
 `search-coding-resource-hub` | search | yes | yes | yes | yes | yes | 0 | `github/awesome-copilot`, `OpenHands/OpenHands`, `cline/cline`, `openai/codex`, `aider-ai/aider`
 `search-ai-app-resource-collection` | search | yes | yes | yes | yes | yes | 0 | `Shubhamsaboo/awesome-llm-apps`, `e2b-dev/awesome-ai-agents`, `vercel/ai`, `run-llama/create-llama`, `microsoft/generative-ai-for-beginners`
 `search-rag-resource-collection` | search | yes | yes | yes | yes | yes | 0 | `run-llama/awesome-rag`, `deepset-ai/haystack-cookbook`, `run-llama/llama_index`, `langflow-ai/langflow`, `microsoft/markitdown`
-`search-mcp-observability-integration` | search | yes | yes | yes | yes | yes | 0 | `comet-ml/opik-mcp`, `modelcontextprotocol/servers`, `github/github-mcp-server`, `cloudflare/mcp-server-cloudflare`, `PrefectHQ/fastmcp`
+`search-mcp-observability-integration` | search | yes | yes | yes | yes | yes | 0 | `comet-ml/opik-mcp`, `modelcontextprotocol/servers`, `cloudflare/mcp-server-cloudflare`, `github/github-mcp-server`, `PrefectHQ/fastmcp`
 `search-mcp-resource-collection` | search | yes | yes | yes | yes | yes | 0 | `punkpeye/awesome-mcp-servers`, `wong2/awesome-mcp-servers`, `modelcontextprotocol/servers`, `microsoft/mcp`, `modelcontextprotocol/typescript-sdk`
 `search-open-saas-template` | search | yes | yes | yes | yes | yes | 0 | `wasp-lang/open-saas`, `openai/openai-chatkit-starter-app`, `openai/openai-responses-starter-app`, `open-webui/open-webui`, `openai/openai-cookbook`
 `search-ambiguous-memory-framework` | search | yes | yes | yes | yes | yes | 0 | `supermemoryai/supermemory`, `supermemoryai/claude-supermemory`, `supermemoryai/opensearch-ai`, `supermemoryai/smfs`, `supermemoryai/memorybench`

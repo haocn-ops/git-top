@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import { requestJsonWithRetry } from "./prod-http-client.mjs";
 import { buildEvaluationContext } from "./eval-lib.mjs";
 import { buildLowConfidenceReviewReport } from "../src/quality.ts";
 
@@ -33,27 +34,26 @@ export async function evaluateProductionSnapshot({
   const requestTimeoutMs = parsePositiveInteger(timeoutMs, "timeoutMs");
   const fixture = fixtureReport ?? (await buildFixtureReviewReport());
   const [health, quality, review, benchmark] = await Promise.all([
-    getJson(fetchImpl, `${normalizedBaseUrl}/api/health`, requestTimeoutMs),
-    getJson(fetchImpl, `${normalizedBaseUrl}/api/quality?require_d1=true`, requestTimeoutMs),
-    getJson(fetchImpl, `${normalizedBaseUrl}/api/quality/review?require_d1=true`, requestTimeoutMs),
-    getJson(fetchImpl, `${normalizedBaseUrl}/api/benchmark?require_d1=true`, requestTimeoutMs)
+    getJson(fetchImpl, normalizedBaseUrl, "/api/health", requestTimeoutMs),
+    getJson(fetchImpl, normalizedBaseUrl, "/api/quality?require_d1=true", requestTimeoutMs),
+    getJson(fetchImpl, normalizedBaseUrl, "/api/quality/review?require_d1=true", requestTimeoutMs),
+    getJson(fetchImpl, normalizedBaseUrl, "/api/benchmark?require_d1=true", requestTimeoutMs)
   ]);
 
-  for (const [name, response] of Object.entries({ health, quality, review, benchmark })) {
-    assert.equal(response.ok, true, `${name} endpoint should return HTTP 2xx, received ${response.status}`);
-    assert.equal(response.body.metadata?.source, "d1", `${name} endpoint must be D1-backed`);
+  for (const [name, body] of Object.entries({ health, quality, review, benchmark })) {
+    assert.equal(body?.metadata?.source, "d1", `${name} endpoint must be D1-backed`);
   }
-  assert.equal(health.body.db, "available", "production D1 binding must be available");
+  assert.equal(health.db, "available", "production D1 binding must be available");
 
   const production = {
-    project_count: integerField(review.body.project_count, "production project_count"),
-    review_count: integerField(review.body.review_count, "production review_count"),
-    low_signal_count: integerField(review.body.low_signal_count, "production low_signal_count"),
-    medium_signal_count: integerField(review.body.medium_signal_count, "production medium_signal_count"),
-    quality_release_score: numberField(quality.body.release_score ?? quality.body.score, "production release_score"),
-    data_trust_score: numberField(quality.body.data_trust_score, "production data_trust_score"),
-    database: health.body.db,
-    benchmark_name: benchmark.body.name ?? null
+    project_count: integerField(review.project_count, "production project_count"),
+    review_count: integerField(review.review_count, "production review_count"),
+    low_signal_count: integerField(review.low_signal_count, "production low_signal_count"),
+    medium_signal_count: integerField(review.medium_signal_count, "production medium_signal_count"),
+    quality_release_score: numberField(quality.release_score ?? quality.score, "production release_score"),
+    data_trust_score: numberField(quality.data_trust_score, "production data_trust_score"),
+    database: health.db,
+    benchmark_name: benchmark.name ?? null
   };
   const reviewDelta = production.review_count - integerField(fixture.reviewCount, "fixture review_count");
   const result = {
@@ -82,20 +82,16 @@ async function buildFixtureReviewReport() {
   return buildLowConfidenceReviewReport(evaluationProjects);
 }
 
-async function getJson(fetchImpl, url, timeoutMs) {
-  let response;
-  try {
-    response = await fetchImpl(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(timeoutMs) });
-  } catch (error) {
-    throw new Error(`${url} request failed: ${error instanceof Error ? error.message : String(error)}`);
-  }
-  let body;
-  try {
-    body = await response.json();
-  } catch {
-    body = null;
-  }
-  return { ok: response.ok, status: response.status, body: body ?? {} };
+function getJson(fetchImpl, baseUrl, path, timeoutMs) {
+  return requestJsonWithRetry({
+    fetchImpl,
+    baseUrls: [baseUrl],
+    path,
+    init: { headers: { accept: "application/json" } },
+    maxRetries: 3,
+    baseDelayMs: 250,
+    timeoutMs
+  });
 }
 
 function parseArgs(args) {

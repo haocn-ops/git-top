@@ -197,6 +197,56 @@ const reviewedCollectionPolicies: Record<string, { reviewedAt: string; use: stri
     reviewedAt: "2026-06-23",
     use: "Awesome list retained for MCP server discovery."
   },
+  "agenta-ai/awesome-ai-agent-platforms": {
+    reviewedAt: "2026-12-11",
+    use: "Curated index of open-source agent platforms with license information.",
+    corpus: "discovery"
+  },
+  "ai-builders-foundation/ai-builders-curriculum": {
+    reviewedAt: "2026-12-11",
+    use: "Vendor-neutral AI app curriculum with hackathon starter kits.",
+    corpus: "discovery"
+  },
+  "composiohq/awesome-claude-skills": {
+    reviewedAt: "2026-12-11",
+    use: "Curated index of Claude skills, resources, and workflow tools.",
+    corpus: "discovery"
+  },
+  "google/adk-recipes": {
+    reviewedAt: "2026-12-11",
+    use: "Agent Development Kit recipes, reference patterns, and vertical plugins.",
+    corpus: "discovery"
+  },
+  "karanb192/awesome-claude-skills": {
+    reviewedAt: "2026-12-11",
+    use: "Community-maintained collection of Claude skills for development and documents.",
+    corpus: "discovery"
+  },
+  "simota/agent-skills": {
+    reviewedAt: "2026-12-11",
+    use: "Collection of specialist agents, recipes, and skill packs for coding assistants.",
+    corpus: "discovery"
+  },
+  "tornikebolokadze1-cyber/awesome-ai-pulse-georgia": {
+    reviewedAt: "2026-12-11",
+    use: "Curated index of agent frameworks, developer tools, and automation resources.",
+    corpus: "discovery"
+  },
+  "tugkanboz/awesome-ai-testing": {
+    reviewedAt: "2026-12-11",
+    use: "Curated index of AI testing, QA, and evaluation resources.",
+    corpus: "discovery"
+  },
+  "yigtwxx/awesome-rag-production": {
+    reviewedAt: "2026-12-11",
+    use: "Curated index of tools and practices for production RAG systems.",
+    corpus: "discovery"
+  },
+  "yuan-manx/ai-game-devtools": {
+    reviewedAt: "2026-12-11",
+    use: "Resource directory for AI-assisted game development.",
+    corpus: "discovery"
+  },
   "hesreallyhim/awesome-claude-code": {
     reviewedAt: "2026-07-12",
     use: "Claude Code resource collection retained for workflow discovery.",

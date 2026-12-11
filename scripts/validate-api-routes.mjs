@@ -1951,11 +1951,12 @@ async function testSyncStatusWithMockD1() {
   assert.equal(degraded.body.last_error.repository, mockD1ProjectId);
   assert.equal(degraded.body.last_error.error, "rate limited");
 
+  const lastSeedOffset = healthy.body.seed_total - 2;
   const wrapping = await request(
     "/api/sync/status",
     {},
     mockD1Env({
-      cursor: 498,
+      cursor: lastSeedOffset,
       syncRuns: [
         syncRunRow({
           id: "wrapping_sync",
@@ -1968,7 +1969,7 @@ async function testSyncStatusWithMockD1() {
     })
   );
   assert.equal(wrapping.status, 200);
-  assert.equal(wrapping.body.cursor, 498);
+  assert.equal(wrapping.body.cursor, lastSeedOffset);
   assert.equal(wrapping.body.next_batch_wraps, true);
   assert.equal(wrapping.body.next_batch.length, 5);
 }
