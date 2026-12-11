@@ -2,6 +2,12 @@ import { classifyRepository } from "./classification";
 import { reviewedCollectionPolicy } from "./collection-policy";
 import type { AgentCard, Category, CollectionMetadata, Deployment, GithubRepoSignals, GithubRepository } from "./types";
 
+const reviewedRuntimeRepositories = new Set([
+  "agentuniverse-ai/agentuniverse",
+  "api7/aisix",
+  "nduckmink/arkon"
+]);
+
 export function generateAgentCard(repo: GithubRepository, signals: GithubRepoSignals, now: string): AgentCard {
   const { category, deployment, cloudflareReady, difficulty, classification } = classifyRepository(repo, signals);
   const projectKind = detectProjectKind(repo, signals);
@@ -97,6 +103,10 @@ function humanizeIdentifier(value: string): string {
 function detectProjectKind(repo: GithubRepository, signals: GithubRepoSignals): AgentCard["projectKind"] {
   if (reviewedCollectionPolicy(repo.full_name)) {
     return "collection";
+  }
+
+  if (reviewedRuntimeRepositories.has(repo.full_name.toLowerCase())) {
+    return "project";
   }
 
   const identityCorpus = [repo.full_name, repo.name, repo.description, ...(repo.topics ?? [])].join(" ").toLowerCase();

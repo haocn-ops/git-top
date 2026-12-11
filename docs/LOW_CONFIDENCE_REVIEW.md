@@ -1,12 +1,12 @@
 # Git.Top Low-Confidence Review
 
-Generated at: 2026-09-04T11:04:22.520Z
+Generated at: 2026-12-11T11:56:29.267Z
 
 This report lists generated Agent Card classifications that need manual review before Git.Top scales further. It focuses on low and medium classification confidence, collection semantics, Cloudflare readiness ambiguity, and incomplete quality signals.
 
 ## Summary
 
-- Projects reviewed: 504
+- Projects reviewed: 502
 - Projects needing review: 0
 - Low-confidence signals: 0
 - Medium-confidence signals: 0

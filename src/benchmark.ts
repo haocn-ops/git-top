@@ -87,7 +87,7 @@ export interface PublicBenchmarkReport {
 }
 
 export const evaluationBenchmark = {
-  generatedAt: "2026-06-30T00:08:13.734Z",
+  generatedAt: "2026-12-11T11:56:27.322Z",
   evaluatedCases: 28,
   top1HitRate: 0.929,
   top3HitRate: 1,
@@ -95,9 +95,9 @@ export const evaluationBenchmark = {
   deploymentAccuracy: 1,
   cloudflareReadinessAccuracy: 1,
   unacceptableHitCount: 0,
-  generatedFixtureProjects: 504,
-  d1FixtureProjects: 504,
-  effectiveGeneratedFixtureProjects: 500,
+  generatedFixtureProjects: 502,
+  d1FixtureProjects: 502,
+  effectiveGeneratedFixtureProjects: 498,
   syntheticProjects: 0,
   reviewFocus: [
     {

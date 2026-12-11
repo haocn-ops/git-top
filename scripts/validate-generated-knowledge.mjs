@@ -134,6 +134,14 @@ function testProjectKindDetection() {
     generatedKnowledgeNow
   );
   assertEqual(cookbook.projectKind, "collection", "openai/openai-cookbook projectKind");
+
+  const aisix = generateAgentCard(
+    mockRepo("api7/aisix", "Open-source gateway for LLMs and AI agents.", ["llm-gateway"]),
+    mockSignals("Run the gateway locally. The docs link to a curated list of resources."),
+    generatedKnowledgeNow
+  );
+  assertEqual(aisix.projectKind, "project", "api7/aisix projectKind");
+  assertEqual(aisix.category, "llm_gateway", "api7/aisix category");
 }
 
 function testCollectionPolicyLookup() {

@@ -1,16 +1,16 @@
 # Git.Top Eval Fixture Health
 
-Generated at: 2026-09-04T11:04:20.301Z
+Generated at: 2026-12-11T11:56:26.770Z
 
 This report validates the generated evaluation fixture corpus before ranking, classification, or fixture-structure changes.
 
 ## Summary
 
 - Hand-authored fixtures: 311
-- Seed repositories: 500
-- Generated fixtures: 504
+- Seed repositories: 498
+- Generated fixtures: 502
 - Collection fixtures: 39
-- Reviewed collection policy items: 48
+- Reviewed collection policy items: 58
 - Reviewed collection policy drift: 0
 - Unreviewed collection fixtures: 0
 - Low-confidence classification signals: 0
@@ -30,13 +30,13 @@ This report validates the generated evaluation fixture corpus before ranking, cl
 | `browser_agent` | 39 |
 | `rag_framework` | 47 |
 | `vector_database` | 40 |
-| `llm_gateway` | 22 |
+| `llm_gateway` | 21 |
 | `llm_eval` | 37 |
 | `prompt_tooling` | 29 |
 | `workflow_automation` | 31 |
 | `local_llm_runtime` | 43 |
 | `ai_app_template` | 57 |
-| `mcp_server` | 41 |
+| `mcp_server` | 40 |
 | `ai_observability` | 34 |
 
 ## Validation Failures

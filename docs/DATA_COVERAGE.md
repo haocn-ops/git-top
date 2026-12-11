@@ -1,12 +1,12 @@
 # Git.Top Data Coverage
 
-Generated at: 2026-09-04T11:04:17.552Z
+Generated at: 2026-12-11T11:56:24.089Z
 
 This report summarizes the curated seed repository list. It is a heuristic coverage report, not a replacement for live GitHub sync or generated Agent Card classification.
 
 ## Summary
 
-- Seed repositories: 500
+- Seed repositories: 498
 - Heuristically covered categories: 13/13
 - Missing categories: none
 - Uncategorized repositories: 0
@@ -20,13 +20,13 @@ This report summarizes the curated seed repository list. It is a heuristic cover
 | `browser_agent` | 40 |
 | `rag_framework` | 49 |
 | `vector_database` | 40 |
-| `llm_gateway` | 21 |
+| `llm_gateway` | 20 |
 | `llm_eval` | 34 |
 | `prompt_tooling` | 30 |
 | `workflow_automation` | 28 |
 | `local_llm_runtime` | 44 |
 | `ai_app_template` | 53 |
-| `mcp_server` | 38 |
+| `mcp_server` | 37 |
 | `ai_observability` | 36 |
 
 ## Uncategorized Repositories
@@ -35,7 +35,7 @@ None.
 
 ## Next Expansion Targets
 
-- Treat further seed growth as post-V1 curation rather than default expansion.
+- Grow the seed list toward 500 repositories.
 - Keep every V1 category represented.
 - Add eval cases when adding meaningfully new categories or project types.
 - Use live sync failures to remove archived, renamed, or unavailable repositories.

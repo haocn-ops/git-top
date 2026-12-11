@@ -5,6 +5,7 @@ const categoryOverrides: Record<string, Category> = {
   "a2aproject/a2a": "agent_framework",
   "ag2ai/ag2": "agent_framework",
   "agentscope-ai/agentscope": "agent_framework",
+  "api7/aisix": "llm_gateway",
   "arize-ai/client_python": "ai_observability",
   "arize-ai/openinference": "ai_observability",
   "arena-ai/structured-logprobs": "prompt_tooling",
@@ -38,7 +39,6 @@ const categoryOverrides: Record<string, Category> = {
   "openai/openai-openapi": "llm_gateway",
   "openai/openai-structured-outputs-samples": "prompt_tooling",
   "prefecthq/marvin": "agent_framework",
-  "portkey-ai/mcp-tool-filter": "mcp_server",
   "qdrant/page-search": "vector_database",
   "qdrant/n8n-nodes-qdrant": "vector_database",
   "qdrant/rust-client": "vector_database",
@@ -52,6 +52,7 @@ const categoryOverrides: Record<string, Category> = {
   "vercel/ai-elements": "ai_app_template",
   "wandb/weave": "ai_observability",
   "weaviate/retrieve-dspy": "rag_framework",
+  "vllm-project/aibrix": "local_llm_runtime",
   "vllm-project/semantic-router": "prompt_tooling",
   "vllm-project/vllm-omni": "local_llm_runtime"
 };

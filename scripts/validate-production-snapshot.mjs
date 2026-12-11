@@ -59,8 +59,22 @@ await assert.rejects(
   /must be D1-backed/
 );
 
-console.log("Validated production snapshot drift evaluation and fail-closed source policy.");
+let benchmarkAttempts = 0;
+await evaluateProductionSnapshot({
+  baseUrl: "https://example.test",
+  fixtureReport,
+  fetchImpl: async (url) => {
+    const { pathname, search } = new URL(url);
+    if (pathname === "/api/benchmark" && ++benchmarkAttempts === 1) {
+      throw new DOMException("The operation was aborted.", "AbortError");
+    }
+    return response(successBodies[pathname + search]);
+  }
+});
+assert.equal(benchmarkAttempts, 2);
 
-function response(body, ok = true, status = 200) {
-  return { ok, status, async json() { return body; } };
+console.log("Validated production snapshot drift evaluation, fail-closed source policy, and transient retries.");
+
+function response(body, status = 200) {
+  return Response.json(body, { status });
 }

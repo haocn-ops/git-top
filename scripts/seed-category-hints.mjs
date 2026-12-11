@@ -215,7 +215,6 @@ const categoryOverrides = {
   "pydantic/logfire": "ai_observability",
   "prefecthq/fastmcp": "mcp_server",
   "prefecthq/prefect-mcp-server": "mcp_server",
-  "portkey-ai/mcp-tool-filter": "mcp_server",
   "portkey-ai/portkey-node-sdk": "llm_gateway",
   "portkey-ai/portkey-python-sdk": "llm_gateway",
   "postgresml/postgresml": "vector_database",
