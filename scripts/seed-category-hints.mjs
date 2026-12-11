@@ -248,6 +248,7 @@ const categoryOverrides = {
   "vercel/ai-chatbot-svelte": "ai_app_template",
   "vibrantlabsai/ragas": "llm_eval",
   "vllm-project/aibrix": "local_llm_runtime",
+  "fzn0x/watchtower": "workflow_automation",
   "vllm-project/llm-compressor": "local_llm_runtime",
   "vllm-project/production-stack": "local_llm_runtime",
   "vllm-project/vllm-omni": "local_llm_runtime",
