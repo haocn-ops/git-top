@@ -20,6 +20,7 @@ const categoryOverrides: Record<string, Category> = {
   "dagster-io/dagster-open-platform": "workflow_automation",
   "firecrawl/fireplexity": "browser_agent",
   "firecrawl/open-researcher": "browser_agent",
+  "fzn0x/watchtower": "workflow_automation",
   "guardrails-ai/guardrails_pii": "prompt_tooling",
   "flowiseai/flowisepy": "workflow_automation",
   "huggingface/optimum": "local_llm_runtime",
